@@ -72,6 +72,12 @@ The database has the tables \code{nodes} (\code{id}, \code{rank}, \code{parent})
 \code{\link[=make_taxonomy_db]{make_taxonomy_db()}} (or by \code{taxonomizr::prepareDatabase()}, whose file
 can be used as is). Build it from the NCBI taxdump of the same date as the
 BLAST database: taxids newer than the taxdump are not found.
+
+Taxids the NCBI deleted are not found either, at any taxdump date: BLAST
+databases may still use them (their \code{taxonomy4blast.sqlite3} keeps them),
+but taxdumps do not. They get no lineage (\code{found = FALSE}). With a database
+built by \code{\link[=make_taxonomy_db]{make_taxonomy_db()}} from a taxdump with \code{delnodes.dmp}, the
+warning lists them apart from the taxids not found for other reasons.
 }
 \examples{
 # a simplified NCBI taxdump: Hominidae with the genera Homo and Pan

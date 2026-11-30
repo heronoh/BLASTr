@@ -23,6 +23,7 @@ tiny_taxdump <- function(dir) {
     dmp(9580, "Hylobates lar", "", "scientific name")
   ), file.path(dir, "names.dmp"))
   writeLines(dmp(9999, 9606), file.path(dir, "merged.dmp"))
+  writeLines(dmp(8888), file.path(dir, "delnodes.dmp"))
   dir
 }
 

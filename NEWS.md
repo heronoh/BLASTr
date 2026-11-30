@@ -61,8 +61,8 @@
 
 ### New features
 
-* A second tie rule, by references, kept beside the current one to compare
-  the two on real data (the default does not change). `parallel_blast()`
+* A second tie rule, by references, kept as an option beside the current
+  one, which stays the default (see the benchmark below). `parallel_blast()`
   asks BLAST for the `btop` of each hit (a short summary of the alignment)
   and its long results gain two columns at the end: `btop` and
   `at_best_refs`, the hits tied by the new rule. After the rule of OBITools'
@@ -80,10 +80,15 @@
   not identical to it; the flag does not change the ancestor. On a
   benchmark of 47 primer pairs of vertebrates, invertebrates and plants,
   with the species cut of the mtbrcdR (Similarity score 98), the new rule
-  called a species wrongly less often (by 0.3 to 1.4 points) and rightly
+  called a species wrongly less often (by 0.3 to 1.5 points) and rightly
   less often (by 1.2 to 2.1 points) than the current one; flagged species
   calls were wrong 3 to 8 times as often as the others (species in the
-  database, without the cut). Searches of earlier
+  database, without the cut). When the references of the query's own
+  species covered only 90% of it, the new rule called the right species
+  in 13 to 17% of the queries, against 34 to 37% for the current one; in
+  real runs, for queries far from every reference, its ancestor was often
+  above the class.
+  Searches of earlier
   versions have no `btop`: `at_best_refs` is `NA` and
   `blast_lca(ties = "at_best_refs")` stops with an error.
 
@@ -147,7 +152,11 @@
   When the database does not exist, it is built from the NCBI taxdump
   matching the date of the BLAST database of the search (or the one given),
   once, and kept in the BLASTr cache. `make_taxonomy_db()` builds it
-  explicitly.
+  explicitly. Taxids the NCBI deleted get no lineage and are listed apart in
+  the warning (table `deleted` of the database, from `delnodes.dmp`): BLAST
+  databases may still use them, but no taxdump has them, so a newer taxdump
+  does not bring them back. Databases built before this table keep the
+  former warning.
 * Uninformative references: `parallel_blast()` gains `uninformative`, the
   table of `uninformative_references()` (shipped in
   `inst/extdata/uninformative_references.tsv`: uncultured, metagenomes and

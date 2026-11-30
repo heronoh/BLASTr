@@ -11,7 +11,8 @@ make_taxonomy_db(path, taxdump = NULL, overwrite = FALSE)
 
 \item{taxdump}{NCBI taxdump: a \code{taxdump.tar.gz} or \code{taxdmp_*.zip} file,
 its URL, or a directory with \code{nodes.dmp}, \code{names.dmp} and (optional)
-\code{merged.dmp}. \code{NULL} downloads the current taxdump from the NCBI.}
+\code{merged.dmp} and \code{delnodes.dmp}. \code{NULL} downloads the current taxdump
+from the NCBI.}
 
 \item{overwrite}{Replace \code{path} if it exists.}
 }
@@ -20,11 +21,12 @@ The path of the database, invisibly.
 }
 \description{
 Builds the SQLite database used by \code{\link[=get_tax]{get_tax()}} from the NCBI taxdump
-(\code{nodes.dmp}, \code{names.dmp} and \code{merged.dmp}), downloading it if not given.
-The tables \code{nodes} and \code{names} follow the \code{taxonomizr} layout, so a
-database built by \code{taxonomizr::prepareDatabase()} also works (without
-resolving merged taxids); \code{merged} (\code{old_id}, \code{new_id}) maps the taxids
-the NCBI merged into others.
+(\code{nodes.dmp}, \code{names.dmp}, \code{merged.dmp} and \code{delnodes.dmp}), downloading
+it if not given. The tables \code{nodes} and \code{names} follow the \code{taxonomizr}
+layout, so a database built by \code{taxonomizr::prepareDatabase()} also works
+(without resolving merged taxids); \code{merged} (\code{old_id}, \code{new_id}) maps the
+taxids the NCBI merged into others, and \code{deleted} (\code{id}) lists the taxids
+it deleted, which \code{\link[=get_tax]{get_tax()}} reports apart.
 
 Use a taxdump of the same date as the BLAST database (or newer): taxids
 created after the taxdump are not found.

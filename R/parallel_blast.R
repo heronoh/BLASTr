@@ -120,7 +120,7 @@
 #'   (`Check ID`, ...) comes from [blast_summary()].
 #'
 #'   `at_best_refs` marks the hits tied by a second rule, by references,
-#'   kept beside `at_best` to compare the two (it does not change `rank`,
+#'   kept as an option beside `at_best`, the default (it does not change `rank`,
 #'   `at_best` or the summary; [blast_lca()] uses it with
 #'   `ties = "at_best_refs"`). After the rule of OBITools' `obitag`: the
 #'   closest references to the query are found by distance (differences in

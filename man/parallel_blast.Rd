@@ -169,7 +169,7 @@ has one row with \code{NA} hit fields. The summary per sequence
 (\verb{Check ID}, ...) comes from \code{\link[=blast_summary]{blast_summary()}}.
 
 \code{at_best_refs} marks the hits tied by a second rule, by references,
-kept beside \code{at_best} to compare the two (it does not change \code{rank},
+kept as an option beside \code{at_best}, the default (it does not change \code{rank},
 \code{at_best} or the summary; \code{\link[=blast_lca]{blast_lca()}} uses it with
 \code{ties = "at_best_refs"}). After the rule of OBITools' \code{obitag}: the
 closest references to the query are found by distance (differences in

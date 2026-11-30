@@ -34,6 +34,12 @@ tax_ranks_default <- c(
 #' can be used as is). Build it from the NCBI taxdump of the same date as the
 #' BLAST database: taxids newer than the taxdump are not found.
 #'
+#' Taxids the NCBI deleted are not found either, at any taxdump date: BLAST
+#' databases may still use them (their `taxonomy4blast.sqlite3` keeps them),
+#' but taxdumps do not. They get no lineage (`found = FALSE`). With a database
+#' built by [make_taxonomy_db()] from a taxdump with `delnodes.dmp`, the
+#' warning lists them apart from the taxids not found for other reasons.
+#'
 #' @param x Taxids (character or numeric) or a BLASTr result.
 #' @param taxonomy_db Path to the SQLite taxonomy database. `NULL` (or `NA`
 #'   or `""`) uses the option `BLASTr.taxonomy_db` or the environment
@@ -177,13 +183,30 @@ get_tax <- function(x, taxonomy_db = NULL, ranks = tax_ranks_default, taxdump = 
     lineage_taxids = lineage_taxids,
     merged_into = as.character(merged_into)
   )
-  miss <- out$taxid[!out$found]
-  if (length(miss) > 0L) {
-    cli::cli_warn(c(
-      `!` = "{length(miss)} taxid{?s} not found in the taxonomy database: {utils::head(miss, 10)}{if (length(miss) > 10) ', ...' else ''}",
-      `i` = "Use a taxonomy database as recent as the BLAST database (see {.fun make_taxonomy_db})."
-    ))
+  miss <- unique(out$taxid[!out$found])
+  # taxids the NCBI deleted (table `deleted`, from delnodes.dmp): no taxdump
+  # has them, though BLAST databases may still use them
+  deleted <- character(0L)
+  if (length(miss) > 0L && DBI::dbExistsTable(con, "deleted")) {
+    del_ids <- sql_in(con, "SELECT id FROM deleted WHERE id IN (%s)", suppressWarnings(as.integer(miss)))$id
+    deleted <- miss[suppressWarnings(as.integer(miss)) %in% del_ids]
   }
+  miss <- setdiff(miss, deleted)
+  show <- function(v) paste0(paste(utils::head(v, 10), collapse = ", "), if (length(v) > 10) ", ..." else "")
+  msg <- character(0L)
+  if (length(deleted) > 0L) {
+    msg <- c(msg,
+      `!` = "{length(deleted)} taxid{?s} deleted by the NCBI, without lineage: {show(deleted)}",
+      `i` = "BLAST databases may still use deleted taxids; no taxdump has them."
+    )
+  }
+  if (length(miss) > 0L) {
+    msg <- c(msg,
+      `!` = "{length(miss)} taxid{?s} not found in the taxonomy database: {show(miss)}",
+      `i` = "Use a taxonomy database as recent as the BLAST database (see {.fun make_taxonomy_db})."
+    )
+  }
+  if (length(msg) > 0L) cli::cli_warn(msg)
   out
 }
 
@@ -367,11 +390,12 @@ taxdump_url <- function(db_date = NA_character_) {
 #'
 #' @description
 #' Builds the SQLite database used by [get_tax()] from the NCBI taxdump
-#' (`nodes.dmp`, `names.dmp` and `merged.dmp`), downloading it if not given.
-#' The tables `nodes` and `names` follow the `taxonomizr` layout, so a
-#' database built by `taxonomizr::prepareDatabase()` also works (without
-#' resolving merged taxids); `merged` (`old_id`, `new_id`) maps the taxids
-#' the NCBI merged into others.
+#' (`nodes.dmp`, `names.dmp`, `merged.dmp` and `delnodes.dmp`), downloading
+#' it if not given. The tables `nodes` and `names` follow the `taxonomizr`
+#' layout, so a database built by `taxonomizr::prepareDatabase()` also works
+#' (without resolving merged taxids); `merged` (`old_id`, `new_id`) maps the
+#' taxids the NCBI merged into others, and `deleted` (`id`) lists the taxids
+#' it deleted, which [get_tax()] reports apart.
 #'
 #' Use a taxdump of the same date as the BLAST database (or newer): taxids
 #' created after the taxdump are not found.
@@ -379,7 +403,8 @@ taxdump_url <- function(db_date = NA_character_) {
 #' @param path Path of the SQLite file to create.
 #' @param taxdump NCBI taxdump: a `taxdump.tar.gz` or `taxdmp_*.zip` file,
 #'   its URL, or a directory with `nodes.dmp`, `names.dmp` and (optional)
-#'   `merged.dmp`. `NULL` downloads the current taxdump from the NCBI.
+#'   `merged.dmp` and `delnodes.dmp`. `NULL` downloads the current taxdump
+#'   from the NCBI.
 #' @param overwrite Replace `path` if it exists.
 #'
 #' @returns The path of the database, invisibly.
@@ -426,14 +451,15 @@ make_taxonomy_db <- function(path, taxdump = NULL, overwrite = FALSE) {
     withr::local_options(timeout = max(3600, getOption("timeout")))
     utils::download.file(url, taxdump, mode = "wb", quiet = TRUE)
   }
-  files <- c("nodes.dmp", "names.dmp", "merged.dmp")
+  files <- c("nodes.dmp", "names.dmp", "merged.dmp", "delnodes.dmp")
   dir <- if (fs::is_dir(taxdump)) {
     taxdump
   } else if (grepl("\\.zip$", taxdump)) {
-    utils::unzip(taxdump, files = files, exdir = tmp)
+    # only the files the archive has (merged.dmp and delnodes.dmp are optional)
+    utils::unzip(taxdump, files = intersect(files, utils::unzip(taxdump, list = TRUE)$Name), exdir = tmp)
     tmp
   } else {
-    utils::untar(taxdump, files = files, exdir = tmp)
+    utils::untar(taxdump, files = intersect(files, utils::untar(taxdump, list = TRUE)), exdir = tmp)
     tmp
   }
   read_dmp <- function(f, cols, keep) {
@@ -465,6 +491,11 @@ make_taxonomy_db <- function(path, taxdump = NULL, overwrite = FALSE) {
     mg <- read_dmp("merged.dmp", c("old_id", "new_id"), 1:2)
     DBI::dbWriteTable(con, "merged", data.frame(old_id = as.integer(mg$old_id), new_id = as.integer(mg$new_id)))
     DBI::dbExecute(con, "CREATE INDEX index_merged_old ON merged (old_id)")
+  }
+  if (fs::file_exists(fs::path(dir, "delnodes.dmp"))) {
+    dl <- read_dmp("delnodes.dmp", "id", 1L)
+    DBI::dbWriteTable(con, "deleted", data.frame(id = as.integer(dl$id)))
+    DBI::dbExecute(con, "CREATE INDEX index_deleted_id ON deleted (id)")
   }
   DBI::dbExecute(con, "CREATE INDEX index_nodes_id ON nodes (id)")
   DBI::dbExecute(con, "CREATE INDEX index_nodes_parent ON nodes (parent)")
