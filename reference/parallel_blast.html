@@ -291,7 +291,7 @@ all (after the ranked ones, with <code>rank</code> <code>NA</code>). A sequence 
 has one row with <code>NA</code> hit fields. The summary per sequence
 (<code>Check ID</code>, ...) comes from <code><a href="blast_summary.html">blast_summary()</a></code>.</p>
 <p><code>at_best_refs</code> marks the hits tied by a second rule, by references,
-kept beside <code>at_best</code> to compare the two (it does not change <code>rank</code>,
+kept as an option beside <code>at_best</code>, the default (it does not change <code>rank</code>,
 <code>at_best</code> or the summary; <code><a href="blast_lca.html">blast_lca()</a></code> uses it with
 <code>ties = "at_best_refs"</code>). After the rule of OBITools' <code>obitag</code>: the
 closest references to the query are found by distance (differences in

@@ -239,7 +239,7 @@ sequence (`Check ID`, ...) comes from
 [`blast_summary()`](https://heronoh.github.io/BLASTr/reference/blast_summary.md).
 
 `at_best_refs` marks the hits tied by a second rule, by references, kept
-beside `at_best` to compare the two (it does not change `rank`,
+as an option beside `at_best`, the default (it does not change `rank`,
 `at_best` or the summary;
 [`blast_lca()`](https://heronoh.github.io/BLASTr/reference/blast_lca.md)
 uses it with `ties = "at_best_refs"`). After the rule of OBITools'

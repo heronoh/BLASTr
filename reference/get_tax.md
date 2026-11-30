@@ -31,6 +31,14 @@ The database has the tables `nodes` (`id`, `rank`, `parent`) and `names`
 Build it from the NCBI taxdump of the same date as the BLAST database:
 taxids newer than the taxdump are not found.
 
+Taxids the NCBI deleted are not found either, at any taxdump date: BLAST
+databases may still use them (their `taxonomy4blast.sqlite3` keeps
+them), but taxdumps do not. They get no lineage (`found = FALSE`). With
+a database built by
+[`make_taxonomy_db()`](https://heronoh.github.io/BLASTr/reference/make_taxonomy_db.md)
+from a taxdump with `delnodes.dmp`, the warning lists them apart from
+the taxids not found for other reasons.
+
 ## Usage
 
 ``` r
@@ -114,7 +122,7 @@ writeLines(c(
   dmp(9598, "Pan troglodytes", "", "scientific name")
 ), file.path(taxdump, "names.dmp"))
 tax_db <- make_taxonomy_db(tempfile(fileext = ".sqlite"), taxdump = taxdump)
-#> ✔ Taxonomy database: /tmp/RtmpROkON7/file1970582f3d09.sqlite (7 taxa).
+#> ✔ Taxonomy database: /tmp/Rtmp393zVB/file197335c53de3.sqlite (7 taxa).
 
 # 1234 is not in this taxonomy: found = FALSE, with a warning
 get_tax(c("9606", "9598", "1234"), taxonomy_db = tax_db)

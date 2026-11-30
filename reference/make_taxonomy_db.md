@@ -2,12 +2,14 @@
 
 Builds the SQLite database used by
 [`get_tax()`](https://heronoh.github.io/BLASTr/reference/get_tax.md)
-from the NCBI taxdump (`nodes.dmp`, `names.dmp` and `merged.dmp`),
-downloading it if not given. The tables `nodes` and `names` follow the
-`taxonomizr` layout, so a database built by
+from the NCBI taxdump (`nodes.dmp`, `names.dmp`, `merged.dmp` and
+`delnodes.dmp`), downloading it if not given. The tables `nodes` and
+`names` follow the `taxonomizr` layout, so a database built by
 `taxonomizr::prepareDatabase()` also works (without resolving merged
 taxids); `merged` (`old_id`, `new_id`) maps the taxids the NCBI merged
-into others.
+into others, and `deleted` (`id`) lists the taxids it deleted, which
+[`get_tax()`](https://heronoh.github.io/BLASTr/reference/get_tax.md)
+reports apart.
 
 Use a taxdump of the same date as the BLAST database (or newer): taxids
 created after the taxdump are not found.
@@ -27,8 +29,9 @@ make_taxonomy_db(path, taxdump = NULL, overwrite = FALSE)
 - taxdump:
 
   NCBI taxdump: a `taxdump.tar.gz` or `taxdmp_*.zip` file, its URL, or a
-  directory with `nodes.dmp`, `names.dmp` and (optional) `merged.dmp`.
-  `NULL` downloads the current taxdump from the NCBI.
+  directory with `nodes.dmp`, `names.dmp` and (optional) `merged.dmp`
+  and `delnodes.dmp`. `NULL` downloads the current taxdump from the
+  NCBI.
 
 - overwrite:
 
@@ -64,7 +67,7 @@ writeLines(c(
   dmp(9598, "Pan troglodytes", "", "scientific name")
 ), file.path(taxdump, "names.dmp"))
 tax_db <- make_taxonomy_db(tempfile(fileext = ".sqlite"), taxdump = taxdump)
-#> ✔ Taxonomy database: /tmp/RtmpROkON7/file1970d5e63ea.sqlite (7 taxa).
+#> ✔ Taxonomy database: /tmp/Rtmp393zVB/file19737c8c782b.sqlite (7 taxa).
 get_tax("9606", taxonomy_db = tax_db)
 #> # A tibble: 1 × 19
 #>   taxid found sci_name     rank   domain kingdom phylum subphylum class subclass
