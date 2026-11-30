@@ -114,7 +114,7 @@ best_cov <- function(s) {
     h <- h[!duplicated(h$qid), ]
     data.frame(qid = h$qid, best_cov = (h$qend - h$qstart + 1) / h$qlen)
   }
-  list(`in` = bc(s), out = bc(s[!(s$species %in% s$true_species), ]))
+  list(`in` = bc(s), out = bc(s[!((s$species == s$true_species) %in% TRUE), ]))
 }
 
 prepped <- prep_hits(raw, match(raw$Sequence, truth$seq), tax, truth$species)
@@ -142,7 +142,7 @@ one <- function(k) {
   message(format(Sys.time()), " coverage ", cv, " group ", g, " done")
   x
 }
-all <- parallel::mclapply(seq_len(nrow(jobs)), one, mc.cores = nrow(jobs), mc.preschedule = FALSE)
+all <- parallel::mclapply(seq_len(nrow(jobs)), one, mc.cores = as.integer(Sys.getenv("MAX_PROC", nrow(jobs))), mc.preschedule = FALSE)
 bad <- vapply(all, inherits, logical(1L), "try-error")
 if (any(bad)) stop("failed jobs: ", paste(which(bad), collapse = ", "), "\n", all[bad][[1L]])
 rm(prepped)

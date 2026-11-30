@@ -111,10 +111,10 @@ scen <- list(
   exact = s,
   `in` = local({
     h <- s[!s$exact, ]
-    keep <- unique(h$qid[h$species %in% h$true_species & h$informative])
+    keep <- unique(h$qid[(h$species == h$true_species) %in% TRUE & h$informative])
     h[h$qid %in% keep, ]
   }),
-  out = s[!(s$species %in% s$true_species), ]
+  out = s[!((s$species == s$true_species) %in% TRUE), ]
 )
 runs <- lapply(names(scen), function(sc) {
   r <- run_rules(default_setting(scen[[sc]]), tax, tax_db)

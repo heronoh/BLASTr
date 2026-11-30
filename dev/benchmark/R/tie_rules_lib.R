@@ -192,7 +192,8 @@ weighted_distance <- function(h, rows, w) {
   unc <- h$qlen[rows] - span
   (h$d_aln[rows] + w * unc) / (span + w * unc)
 }
-obitag_sets <- function(h, gap = FALSE, floor = 0, floor_identical = FALSE, best_w = 1, window_w = 1) {
+obitag_sets <- function(h, gap = FALSE, floor = 0, floor_identical = FALSE, best_w = 1, window_w = 1,
+                        min_bases = 0) {
   pool <- !is.na(h$rank)
   res <- logical(nrow(h))
   cap <- integer(0L)
@@ -219,7 +220,9 @@ obitag_sets <- function(h, gap = FALSE, floor = 0, floor_identical = FALSE, best
         lo <- max(h$qstart[b], h$qstart[r])
         hi <- min(h$qend[b], h$qend[r])
         L <- hi - lo + 1
-        inc[j] <- L < 0.5 * h$qlen[b] || pair_diff(h$states[[b]], h$states[[r]], lo, hi) / L <= t + 1e-9
+        dd <- pair_diff(h$states[[b]], h$states[[r]], lo, hi)
+        # `min_bases`: references this many bases from a best one are always tied
+        inc[j] <- L < 0.5 * h$qlen[b] || dd / L <= t + 1e-9 || dd <= min_bases
       }
     }
     res[rows[inc]] <- TRUE
@@ -310,7 +313,52 @@ some_rules <- function(h, which) {
                      best_w = if (bw == "S") "S" else wt[[bw]], window_w = wt[[ww]])
     t[[r]] <- structure(as.logical(o), flags = attr(o, "flags"))
   }
+  # dist-aln+1 (hub 2026-11-28-0013--BLASTr): refs_b1_w0 with references up to
+  # one base from a best one always tied
+  if ("refs_b1_w0_m1" %in% which) {
+    t$refs_b1_w0_m1 <- as.logical(obitag_sets(h, floor = 0.005, floor_identical = TRUE, best_w = 1, window_w = 0,
+                                              min_bases = 1))
+  }
+  for (r in grep("^folga[0-9]+$", which, value = TRUE)) t[[r]] <- folga_sets(h, as.integer(sub("^folga", "", r)))
   t[intersect(which, names(t))]
+}
+
+# Rule of the gap ("folga", hub 2026-11-28-0017--BLASTr and -0018--BLASTr):
+# the hits tied with the best one (the first by rank, i.e. by the Similarity
+# score) are those that, on the query region the best hit aligns, differ from
+# the query in fewer than `n` bases more than the best hit does. Positions of
+# that region a hit does not cover count as differences: a reference BLAST did
+# not align there is not shown to be the same there (BLAST cuts an alignment
+# at a difference or an indel near its end, hub 2026-11-28-0013--BLASTr). The
+# ancestor is then taken as for the other rules (blast_lca(), consensus 0.9),
+# so a reference `n` or more bases worse never votes: the call is the deepest
+# taxon with a gap of at least `n` bases to the alternatives, up to the 10%
+# of dissent the consensus allows.
+n_query_diff <- function(v, lo, hi) {
+  if (!length(v) || hi < lo) return(0L)
+  nm <- names(v)
+  p <- as.integer(substring(nm, 2L))
+  sum(ifelse(startsWith(nm, "p"), p >= lo & p <= hi, p > lo & p <= hi))
+}
+folga_sets <- function(h, n) {
+  pool <- !is.na(h$rank)
+  res <- logical(nrow(h))
+  for (rows in split(seq_len(nrow(h)), h$query)) {
+    rows <- rows[pool[rows]]
+    if (!length(rows)) next
+    b <- rows[which.min(h$rank[rows])]
+    lo <- h$qstart[b]
+    hi <- h$qend[b]
+    db <- n_query_diff(h$states[[b]], lo, hi)
+    dj <- vapply(rows, function(r) {
+      a <- max(lo, h$qstart[r])
+      z <- min(hi, h$qend[r])
+      unc <- (hi - lo + 1) - max(0, z - a + 1)
+      n_query_diff(h$states[[r]], a, z) + unc
+    }, numeric(1L))
+    res[rows] <- dj - db < n
+  }
+  res
 }
 
 # evaluation ----------------------------------------------------------------
@@ -384,7 +432,8 @@ rule_order <- c(
   "cov_k1", "common_k0", "common_k0+sp", "common_prop", "common_prop+sp", "common_prop+voucher",
   "obitag", "obitag+gap", "current+gap", "obitag_floor", "obitag_floor+sp", "obitag_floor+gap",
   "obitag_floor_ident", "obitag_floor_ident+gap",
-  as.vector(outer(c("refs_b1", "refs_b11", "refs_bS", "refs_b0"), c("_w1", "_w11", "_w0"), paste0))
+  as.vector(outer(c("refs_b1", "refs_b11", "refs_bS", "refs_b0"), c("_w1", "_w11", "_w0"), paste0)),
+  "refs_b1_w0_m1", "folga1", "folga2", "folga3"
 )
 
 # % of the queries with the right / wrong species and genus, by `sets`
@@ -456,7 +505,7 @@ run_scenarios <- function(s, tax, tax_db, setting, limit, which) {
   flags <- list()
   for (sc in c("in", "out")) {
     h <- s
-    if (sc == "out") h <- h[!(h$species %in% h$true_species), ]
+    if (sc == "out") h <- h[!((h$species == h$true_species) %in% TRUE), ]
     h <- setting(h)
     r <- run_rules(h, tax, tax_db, which = which, limit = limit)
     r$scenario <- sc

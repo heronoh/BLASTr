@@ -48,7 +48,7 @@ s <- prep_hits(s, match(s$Sequence, ref$query), tax, ref$species)
 
 run <- function(scenario, setting) {
   h <- s
-  if (scenario == "out") h <- h[!(h$species %in% h$true_species), ]
+  if (scenario == "out") h <- h[!((h$species == h$true_species) %in% TRUE), ]
   if (setting == "default") h <- default_setting(h)
   res <- run_rules(h, tax, tax_db)
   res$scenario <- scenario

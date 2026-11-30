@@ -60,5 +60,5 @@ check <- function(h, sc) {
     both = length(intersect(capped, flagged_sp))
   )
 }
-res <- rbind(check(s, "in"), check(s[!(s$species %in% s$true_species), ], "out"))
+res <- rbind(check(s, "in"), check(s[!((s$species == s$true_species) %in% TRUE), ], "out"))
 print(res, row.names = FALSE)
