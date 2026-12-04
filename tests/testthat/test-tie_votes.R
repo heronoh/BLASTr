@@ -1,6 +1,7 @@
 # One vote per species, open names without genus, the tie key and the
-# haplotypes of blast_lca() (hub 2026-12-03-2310, D3a, D3b, D4, D5a), on a
-# small taxonomy of cats, dogs and a spider.
+# haplotypes of blast_lca() (hub 2026-12-03-2310, D3a, D3b, D4, D5a), and the
+# taxa of a minor phylum (hub 2026-12-04-0708, D16), on a small taxonomy of
+# cats, dogs, a spider and a fungus.
 felid_db <- function(envir = parent.frame()) {
   dir <- withr::local_tempdir(.local_envir = envir)
   dmp <- function(...) paste0(paste(..., sep = "\t|\t"), "\t|")
@@ -14,7 +15,8 @@ felid_db <- function(envir = parent.frame()) {
     c(9691, 9688, "species"), c(29064, 9688, "species"),
     c(1000003, 9681, "species"),
     c(9608, 33554, "family"), c(9611, 9608, "genus"), c(9612, 9611, "species"), c(1000005, 9611, "species"),
-    c(6656, 33208, "phylum"), c(6854, 6656, "class"), c(1000004, 6854, "species")
+    c(6656, 33208, "phylum"), c(6854, 6656, "class"), c(1000004, 6854, "species"),
+    c(4751, 2759, "kingdom"), c(1000006, 4751, "species")
   )
   names <- c(
     `1` = "root", `2759` = "Eukaryota", `33208` = "Metazoa", `7711` = "Chordata", `40674` = "Mammalia",
@@ -23,7 +25,8 @@ felid_db <- function(envir = parent.frame()) {
     `9683` = "Felis silvestris", `61379` = "Felis chaus", `9688` = "Panthera", `9690` = "Panthera onca",
     `9694` = "Panthera tigris", `9689` = "Panthera leo", `9691` = "Panthera pardus", `29064` = "Panthera uncia",
     `1000003` = "Felidae sp. X", `9608` = "Canidae", `9611` = "Canis", `9612` = "Canis lupus",
-    `1000005` = "Canis sp. Z", `6656` = "Arthropoda", `6854` = "Arachnida", `1000004` = "Arachnida sp. Y"
+    `1000005` = "Canis sp. Z", `6656` = "Arthropoda", `6854` = "Arachnida", `1000004` = "Arachnida sp. Y",
+    `4751` = "Fungi", `1000006` = "Fungi sp. W"
   )
   writeLines(apply(nodes, 1L, function(r) dmp(r[1], r[2], r[3])), file.path(dir, "nodes.dmp"))
   writeLines(dmp(names(names), names, "", "scientific name"), file.path(dir, "names.dmp"))
@@ -102,6 +105,35 @@ testthat::test_that("open names without genus vote only from another phylum", {
   testthat::expect_equal(old$`LCA name`, c("Puma concolor", "Puma concolor", "Canis"))
   # all vote without named_first
   testthat::expect_equal(blast_lca(x, named_first = FALSE, taxonomy_db = db)$`LCA name`[1], "Felidae")
+})
+
+testthat::test_that("taxa of a minor phylum do not vote", {
+  db <- felid_db()
+  puma <- rep("9696", 10)
+  x <- tied_of(
+    c(rep("A", 11), rep("B", 10), rep("C", 11), rep("D", 11), rep("E", 11)),
+    c(
+      puma, "1000004", # A: 1 spider reference beside 10 of Puma concolor
+      puma[-1], "1000004", # B: 1 beside 9, above one tenth
+      rep(c("9696", "9690"), 5), "1000004", # C: the main phylum counts the references of all its taxa
+      puma, "1000006", # D: a taxon without phylum
+      "1000004", puma # E: the main phylum is the one with the most references, not the first
+    )
+  )
+  res <- blast_lca(x, taxonomy_db = db)
+  testthat::expect_equal(res$`LCA name`, c("Puma concolor", "Metazoa", "Felidae", "Puma concolor", "Puma concolor"))
+  testthat::expect_equal(res$`N tied taxa`, c(1L, 2L, 2L, 1L, 1L))
+  testthat::expect_equal(res$`Tied taxa`[1], "Puma concolor (10 refs); Arachnida sp. Y (1 ref; not voting)")
+  testthat::expect_equal(res$`Tied taxa`[4], "Puma concolor (10 refs); Fungi sp. W (1 ref; not voting)")
+  testthat::expect_equal(res$`Tie key names`, c(NA, "Arthropoda; Chordata", "Panthera; Puma", NA, NA))
+  th <- attr(res, "tied_hits")
+  testthat::expect_equal(th$Vote[th$staxid %in% c("1000004", "1000006")], c("not voting", "yes", rep("not voting", 3)))
+  # turned off: they vote (the open names, by phylum or kingdom, as in D3a)
+  off <- blast_lca(x, taxonomy_db = db, minor_phylum = 0)
+  testthat::expect_equal(off$`LCA name`, c("Metazoa", "Metazoa", "Metazoa", "Eukaryota", "Metazoa"))
+  # a larger fraction
+  testthat::expect_equal(blast_lca(x, taxonomy_db = db, minor_phylum = 0.2)$`LCA name`[2], "Puma concolor")
+  testthat::expect_error(blast_lca(x, taxonomy_db = db, minor_phylum = 1), "minor_phylum")
 })
 
 testthat::test_that("voters outside the consensus ancestor are marked and left out of the key", {

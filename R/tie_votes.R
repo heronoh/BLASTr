@@ -79,6 +79,42 @@ open_name_votes <- function(seq, k, ex, named, taxonomy) {
   !shared
 }
 
+# Voting taxa of a minor phylum (hub 2026-12-04-0708, D16): of another phylum
+# than the main one, or without phylum, with at most `share` of the tied
+# references of the main phylum. The main phylum of a sequence is the one with
+# the most references among its voters (the first in the order of the hits on
+# a tie); a taxon has the phylum of its first hit with one. Returns the rows of
+# the voters that stop voting.
+minor_phylum_rows <- function(seq, unit, phylum, voter, share) {
+  w <- which(voter)
+  if (!length(w) || share <= 0) return(integer(0L))
+  g <- paste(seq[w], unit[w], sep = "\r")
+  ug <- unique(g)
+  gi <- match(g, ug)
+  refs <- tabulate(gi, length(ug))
+  useq <- seq[w][!duplicated(gi)]
+  ph <- as.character(phylum[w])
+  kp <- which(!is.na(ph))
+  kp <- kp[!duplicated(gi[kp])]
+  uph <- rep(NA_character_, length(ug))
+  uph[gi[kp]] <- ph[kp]
+  # references of each phylum in each sequence, then the main one
+  has <- which(!is.na(uph))
+  if (!length(has)) return(integer(0L))
+  pk <- paste(useq[has], uph[has], sep = "\r")
+  upk <- unique(pk)
+  ptot <- tabulate(rep(match(pk, upk), refs[has]), length(upk))
+  first <- match(upk, pk)
+  pseq <- useq[has][first]
+  pph <- uph[has][first]
+  o <- order(match(pseq, unique(pseq)), -ptot, first)
+  m <- o[!duplicated(pseq[o])]
+  j <- match(useq, pseq[m])
+  main <- pph[m][j]
+  drop <- !is.na(j) & (is.na(uph) | uph != main) & refs <= share * ptot[m][j] + 1e-9
+  w[drop[gi]]
+}
+
 # Haplotypes of the references of each group (a taxon of a query), from the
 # alignment: references with the same differences to the query on the region
 # both cover are one variant, so a reference only shorter at one end is the

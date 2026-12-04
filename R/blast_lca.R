@@ -24,6 +24,16 @@
 #' conflict, and the ancestor goes above it. The ones that do not vote are
 #' listed in `Tied taxa` as `"not voting"`.
 #'
+#' **Taxa of a minor phylum** (`minor_phylum`, with one vote per species). The
+#' main phylum of a sequence is the one with the most tied references among the
+#' voters. A voting taxon of another phylum, or without phylum, does not vote
+#' when it has at most `minor_phylum` (one tenth by default) of the references
+#' of the main phylum: a few references of other phyla tied with thousands of
+#' one species (contaminated or mislabeled) would otherwise take the ancestor
+#' above phylum. It is listed in `Tied taxa` as `"not voting"`. Open names
+#' without genus that do not vote beside a named species of their phylum still
+#' do not vote when that species is set aside this way.
+#'
 #' **Tie group.** When the votes fall in more than one taxon, `Tie key names`
 #' and `Tie key` tell the group of the tie: the taxa just below the ancestor
 #' where the voters fall, on the ranks domain, kingdom, phylum, class, order,
@@ -85,14 +95,20 @@
 #'   (default) calls `get_tax(x, taxonomy_db, taxdump = taxdump)`. Its rank
 #'   columns define the ranks of `LCA ranked ...`: keep only some (e.g.
 #'   `species`, `genus`, `family`, `order`) to place the ranked ancestor on
-#'   them. The vote uses its `species` and `genus` columns, and `phylum`,
-#'   `kingdom` and `domain` (or `superkingdom`) for the open names; the tie
-#'   key, the ranks listed in Description that it has.
+#'   them. The vote uses its `species` and `genus` columns, `phylum`,
+#'   `kingdom` and `domain` (or `superkingdom`) for the open names, and
+#'   `phylum` for `minor_phylum`; the tie key, the ranks listed in Description
+#'   that it has.
 #' @param taxonomy_db,taxdump Passed to [get_tax()].
 #' @param vote `"species"` (default): one vote per species (see Description).
 #'   `"hit"`: one vote per tied hit, and open names without genus never vote
 #'   beside a named species, as in BLASTr up to the end of 2026-11 (for
-#'   comparisons).
+#'   comparisons; `minor_phylum` is not used).
+#' @param minor_phylum With `vote = "species"`, a voting taxon of another phylum
+#'   than the main one, or without phylum, does not vote when it has at most
+#'   this fraction of the tied references of the main phylum (see
+#'   Description). Defaults to `0.1`; `0` turns it off. Needs the `phylum`
+#'   column of `taxonomy`.
 #'
 #' @returns A tibble with one row per sequence: `Sequence`, `LCA taxid`,
 #'   `LCA name`, `LCA rank` (`"genus"`, `"family"`, ...; `NA` for a node
@@ -157,9 +173,13 @@
 #' @family result functions
 #' @export
 blast_lca <- function(x, consensus = 0.9, named_first = TRUE, ties = c("at_best", "at_best_refs"), taxonomy = NULL,
-                      taxonomy_db = NULL, taxdump = NULL, vote = c("species", "hit")) {
+                      taxonomy_db = NULL, taxdump = NULL, vote = c("species", "hit"), minor_phylum = 0.1) {
   if (!is.numeric(consensus) || length(consensus) != 1L || consensus <= 0.5 || consensus > 1) {
     cli::cli_abort(c(`x` = "{.arg consensus} must be a number above 0.5 and at most 1."))
+  }
+  if (!is.numeric(minor_phylum) || length(minor_phylum) != 1L || is.na(minor_phylum) || minor_phylum < 0 ||
+      minor_phylum >= 1) {
+    cli::cli_abort(c(`x` = "{.arg minor_phylum} must be a number from 0 to below 1."))
   }
   ties <- rlang::arg_match(ties)
   vote <- rlang::arg_match(vote)
@@ -224,6 +244,10 @@ blast_lca <- function(x, consensus = 0.9, named_first = TRUE, ties = c("at_best"
   # the taxon of each tied hit (its species, or itself above species) and its variant
   unit <- ifelse(has_tax, ti$unit_taxid[k], NA_character_)
   unit_name <- ifelse(has_tax, ti$unit_name[k], NA_character_)
+  # taxa of a minor phylum (a few references of other phyla beside many of one) do not vote
+  if (by_species && minor_phylum > 0 && !is.null(taxonomy[["phylum"]])) {
+    voter[minor_phylum_rows(tied$Sequence, unit, taxonomy$phylum[k], voter, minor_phylum)] <- FALSE
+  }
   hap <- rep(NA_integer_, nrow(tied))
   if (all(c("btop", "query start", "query end") %in% names(x))) {
     w <- which(has_tax)

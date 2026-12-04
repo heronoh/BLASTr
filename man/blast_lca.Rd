@@ -12,7 +12,8 @@ blast_lca(
   taxonomy = NULL,
   taxonomy_db = NULL,
   taxdump = NULL,
-  vote = c("species", "hit")
+  vote = c("species", "hit"),
+  minor_phylum = 0.1
 )
 }
 \arguments{
@@ -41,16 +42,23 @@ rule by references; needs results of \code{\link[=parallel_blast]{parallel_blast
 (default) calls \code{get_tax(x, taxonomy_db, taxdump = taxdump)}. Its rank
 columns define the ranks of \verb{LCA ranked ...}: keep only some (e.g.
 \code{species}, \code{genus}, \code{family}, \code{order}) to place the ranked ancestor on
-them. The vote uses its \code{species} and \code{genus} columns, and \code{phylum},
-\code{kingdom} and \code{domain} (or \code{superkingdom}) for the open names; the tie
-key, the ranks listed in Description that it has.}
+them. The vote uses its \code{species} and \code{genus} columns, \code{phylum},
+\code{kingdom} and \code{domain} (or \code{superkingdom}) for the open names, and
+\code{phylum} for \code{minor_phylum}; the tie key, the ranks listed in Description
+that it has.}
 
 \item{taxonomy_db, taxdump}{Passed to \code{\link[=get_tax]{get_tax()}}.}
 
 \item{vote}{\code{"species"} (default): one vote per species (see Description).
 \code{"hit"}: one vote per tied hit, and open names without genus never vote
 beside a named species, as in BLASTr up to the end of 2026-11 (for
-comparisons).}
+comparisons; \code{minor_phylum} is not used).}
+
+\item{minor_phylum}{With \code{vote = "species"}, a voting taxon of another phylum
+than the main one, or without phylum, does not vote when it has at most
+this fraction of the tied references of the main phylum (see
+Description). Defaults to \code{0.1}; \code{0} turns it off. Needs the \code{phylum}
+column of \code{taxonomy}.}
 }
 \value{
 A tibble with one row per sequence: \code{Sequence}, \verb{LCA taxid},
@@ -103,6 +111,16 @@ Their lineage is right but shallow: of the phylum of the named species,
 they would only pull the ancestor up; of another phylum, they are a
 conflict, and the ancestor goes above it. The ones that do not vote are
 listed in \verb{Tied taxa} as \code{"not voting"}.
+
+\strong{Taxa of a minor phylum} (\code{minor_phylum}, with one vote per species). The
+main phylum of a sequence is the one with the most tied references among the
+voters. A voting taxon of another phylum, or without phylum, does not vote
+when it has at most \code{minor_phylum} (one tenth by default) of the references
+of the main phylum: a few references of other phyla tied with thousands of
+one species (contaminated or mislabeled) would otherwise take the ancestor
+above phylum. It is listed in \verb{Tied taxa} as \code{"not voting"}. Open names
+without genus that do not vote beside a named species of their phylum still
+do not vote when that species is set aside this way.
 
 \strong{Tie group.} When the votes fall in more than one taxon, \verb{Tie key names}
 and \verb{Tie key} tell the group of the tie: the taxa just below the ancestor
