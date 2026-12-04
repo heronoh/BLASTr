@@ -29,6 +29,7 @@ extend_ties(
   mt_mode = NULL,
   db_path = NULL,
   env_name = "blastr-blast-env",
+  log_dir = NULL,
   verbose = c("progress", "silent", "cmd", "output", "full")
 )
 ```
@@ -61,6 +62,16 @@ extend_ties(
 
   Database(s) to search. `NULL` (default) uses the ones of the search of
   `x`.
+
+- log_dir:
+
+  Passed to
+  [`parallel_blast()`](https://heronoh.github.io/BLASTr/reference/parallel_blast.md):
+  each step is one search in the log, with its number of subjects
+  (`search_alignments`). `NULL` (default) uses the option
+  `BLASTr.log_dir` or the environment variable `BLASTR_LOG_DIR`, as
+  [`parallel_blast()`](https://heronoh.github.io/BLASTr/reference/parallel_blast.md);
+  the `log_dir` of the search of `x` is not reused.
 
 ## Value
 

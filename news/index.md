@@ -123,7 +123,9 @@
   results with those sequences replaced and a column
   `search_alignments`, which
   [`blast_summary()`](https://heronoh.github.io/BLASTr/reference/blast_summary.md)
-  uses for `At best truncated`.
+  uses for `At best truncated`. Its `log_dir` is passed to
+  [`parallel_blast()`](https://heronoh.github.io/BLASTr/reference/parallel_blast.md):
+  each step is one search in the log.
 
 - A second tie rule, by references, kept as an option beside the current
   one, which stays the default (see the benchmark below).
