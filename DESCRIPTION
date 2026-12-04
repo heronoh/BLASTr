@@ -18,7 +18,7 @@ BugReports: https://github.com/heronoh/BLASTr/issues
 Depends:
     R (>= 4.3)
 Imports:
-    cli,
+    cli (>= 3.1.0),
     condathis (>= 0.1.2),
     DBI,
     dplyr,

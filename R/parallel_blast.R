@@ -214,7 +214,8 @@ parallel_blast <- function(
   output <- rlang::arg_match(output)
   if (!is.null(uninformative)) uninformative <- uninformative_references(uninformative)
   if (!is.null(mt_mode)) {
-    mt_mode <- rlang::arg_match(as.character(mt_mode), c("0", "1", "2"))
+    mt_mode <- as.character(mt_mode)
+    mt_mode <- rlang::arg_match(mt_mode, c("0", "1", "2"))
   }
 
   if (

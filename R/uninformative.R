@@ -19,8 +19,8 @@
 #'
 #' Organisms named only at a high rank or in open nomenclature (e.g.
 #' "Bacterium", "Picea sp.") are not here: their lineage is right, only
-#' shallow. [blast_lca()] sets them aside when a named species is tied with
-#' them.
+#' shallow. [blast_lca()] sets them aside when a named species of the same
+#' phylum is tied with them.
 #'
 #' @param x `NULL` (default) for the table shipped with BLASTr, a path to a
 #'   tab-separated file with the same columns, or a data frame.

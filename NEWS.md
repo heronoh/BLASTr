@@ -58,9 +58,46 @@
   nothing uses it now.
 * The internal, unexported `search_primers_on_fq()` was removed; the check of
   which primers are found in the reads is now `detect_primers()` in mtbrcdR.
+* `blast_lca()` counts one vote per species (new argument `vote`, default
+  `"species"`): the tied hits of a species vote once, whatever the number of
+  its references, so a species with few references is not hidden by one with
+  many (86 references of *Puma concolor* and 2 of *Panthera onca* give
+  Felidae, no longer *Puma concolor*). Subspecies and strains vote with their
+  species; a species in open nomenclature within a genus ("Canis sp. X")
+  votes as a species of its own. Open names without genus ("Arachnida sp.")
+  now vote when they are of another phylum than every named species tied
+  with them (another kingdom or domain, when they have no phylum), and the
+  ancestor goes above the conflict; of the same phylum, they still do not
+  vote. The tie tolerance (0.5 point of Similarity score) and the consensus
+  (0.9, now of the votes) do not change. `vote = "hit"` gives the previous
+  rule. On a real run (EM276), one vote per species moved 1% to 12% of the
+  species identifications, depending on the marker, to the genus or above
+  (species with a congener of identical reference in the marker); the open
+  names by phylum, at most 0.9%.
 
 ### New features
 
+* `blast_lca()` shows the tie: `N tied taxa` (taxa that vote), `Tied taxa`
+  (the taxa of the tied hits, with their number of references and of
+  haplotypes, "Puma concolor (86 refs; 3 hap); Panthera onca (2 refs;
+  1 hap)", the ones that do not vote marked `"not voting"` and the voters
+  outside the ancestor `"outside LCA"`), and the group of the tie:
+  `Tie key names`, the taxa just below the ancestor where the voters fall
+  (on the main ranks: an ancestor in Felidae is keyed by genera, one in a
+  genus by species), and `Tie key`, the MD5 of their taxids, the same for
+  every sequence whose ties differ only within those taxa. Haplotypes come
+  from the `btop` of the hits: references with the same differences to the
+  query on the region both cover are one variant. The attribute `tied_hits`
+  has the vote of each tied hit.
+* `extend_ties()` searches again, with more subjects (1,000 and then 5,000 by
+  default), only the sequences whose tie reaches the last subject BLAST
+  returned, each until its tie ends; the ones still tied at the last subject
+  of the largest search stay cut. Among subjects of equal score BLAST keeps
+  the ones at the end of the database, whatever their taxon, so a cut tie can
+  miss tied taxa: in a sample of 200 cut sequences of a real run, 88% gained
+  voting taxa with 1,000 subjects. It returns the results with those
+  sequences replaced and a column `search_alignments`, which
+  `blast_summary()` uses for `At best truncated`.
 * A second tie rule, by references, kept as an option beside the current
   one, which stays the default (see the benchmark below). `parallel_blast()`
   asks BLAST for the `btop` of each hit (a short summary of the alignment)
@@ -191,6 +228,7 @@
 
 ### Fixed
 
+* `parallel_blast()` failed with any `mt_mode` (`` `arg` must be a symbol ``).
 * `parse_fasta()` failed on R 4.3 (`could not find function "declare"`):
   it called `declare()`, which only exists from R 4.4, to keep the
   `carrier` import. `carrier` was not used otherwise and left `Imports`.

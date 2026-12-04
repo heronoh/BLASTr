@@ -17,7 +17,10 @@ blast_summary(
 
 \item{check_n, tolerance, rank_by, search_alignments}{As in \code{\link[=check_hits]{check_hits()}}.
 \code{NULL} (default) uses the values of the search, kept in the attribute
-\code{BLASTr_metadata}, or else \code{10}, \code{0.5}, \code{"similarity"} and \code{NA}.}
+\code{BLASTr_metadata}, or else \code{10}, \code{0.5}, \code{"similarity"} and \code{NA}. When
+\code{x} has a column \code{search_alignments} (see \code{\link[=extend_ties]{extend_ties()}}) and
+\code{search_alignments} is \code{NULL}, \verb{At best truncated} uses the one of each
+sequence.}
 }
 \value{
 A tibble with \code{Sequence} and the summary columns.
@@ -69,6 +72,7 @@ Other result functions:
 \code{\link[=as_blast_long]{as_blast_long()}},
 \code{\link[=blast_lca]{blast_lca()}},
 \code{\link[=check_hits]{check_hits()}},
+\code{\link[=extend_ties]{extend_ties()}},
 \code{\link[=similarity_score]{similarity_score()}},
 \code{\link[=uninformative_references]{uninformative_references()}}
 }

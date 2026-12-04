@@ -231,7 +231,7 @@ A sequence without hits has one row with empty hit fields.
 
 - `Check ID`: `"best ID"` when the best hits (the first `check_n = 10`) at best agree on the taxid, `"check ID"` when they do not. Hits with unknown taxid (`0`) never confirm an identification.
 - `N hits`, `N taxids`, `N hits same taxid as 1st`, `N hits at best` and `N taxids at best`. `N hits at best = 1` means the `"best ID"` rests on a single reference; several hits with one taxid at best mean several references agreeing.
-- `Taxids at best`: the taxids tied with the best hit, for a lowest common ancestor; `At best truncated`: the tie may go beyond the subjects BLAST returned (`search_alignments`).
+- `Taxids at best`: the taxids tied with the best hit, for a lowest common ancestor; `At best truncated`: the tie may go beyond the subjects BLAST returned (`search_alignments`). `extend_ties()` searches those sequences again with more subjects (1,000, then 5,000), until the tie ends.
 - `Best low qcov`: the best hit covers less than `perc_qcov_hsp` of the query.
 - `N uninformative` and `Best uninformative score`: uninformative hits among the first `num_alignments`, and the best value of `rank_by` among them. Above the best informative hit, the sequence is closer to an uncultured or environmental sequence than to any named organism: a sign of a taxon missing from the database.
 
@@ -261,8 +261,9 @@ print(exit_code_df[c("exit_code", "stderr")])
 
 `get_tax()` reads the NCBI taxonomy from a local SQLite database.
 It takes taxids or a BLASTr result and returns one row per taxid, with the ranks, the full `lineage` and its `lineage_taxids`.
-`blast_lca()` gives, for each sequence, the deepest taxon that holds at least 90% of the hits tied with the best one (`consensus`): one mislabelled reference among many tied hits does not push the identification up to a high rank, and with up to 9 tied hits all of them must agree.
-Hits named only above genus ("Bacterium", "Entolomataceae sp.") do not vote when a named species is tied with them (`named_first`), while "Picea sp." still does (another species of the genus).
+`blast_lca()` gives, for each sequence, the deepest taxon that holds at least 90% of the votes of the hits tied with the best one (`consensus`). Each species votes once, whatever the number of its references, so a species with few references is not hidden by one with many; with up to 9 voting taxa all of them must agree.
+Hits named only above genus ("Bacterium", "Entolomataceae sp.") do not vote when a named species of the same phylum is tied with them (`named_first`); of another phylum, they vote and the ancestor goes above the conflict. "Picea sp." still votes (another species of the genus).
+`Tied taxa` lists the taxa of the tie with their numbers of references and haplotypes, and `Tie key names` / `Tie key` give the group of the tie (the taxa just below the ancestor where the voters fall), which tells apart sequences of the same ancestor tied among different taxa.
 When that taxon has no standard rank (e.g. the clade "Heliantheae alliance"), `LCA name` keeps it and `LCA ranked name` / `LCA ranked rank` give the nearest ranked taxon above it (here the subfamily Asteroideae).
 The database comes with the BLAST databases of `download_blast_db()`. For the results of other databases, or to use only `get_tax()`, `get_tax(..., download = TRUE)` downloads the NCBI taxdump once (about 80 MB) and builds it: for a BLASTr result, the taxdump published right after the date of its BLAST database, so the taxonomy matches the database (about a minute, then kept in the BLASTr cache). Without `download = TRUE`, `get_tax()` does not download anything (in an interactive session it asks). `has_taxonomy_db()` tells, without downloading anything, whether the database is there (with `db_path`, the one for the results of a search in that BLAST database), so a pipeline can check it before the search.
 
@@ -330,6 +331,7 @@ Times depend on the machine and on the load of a shared server; they are a guide
 - `exit_codes()`: Retrieve the exit codes and STDERR messages from BLAST searches.
 - `get_tax()`, `make_taxonomy_db()`: Taxonomy of NCBI taxids from a local database.
 - `blast_lca()`: Consensus lowest common ancestor of the best hits.
+- `extend_ties()`: Searches again, with more subjects, the sequences whose tie was cut.
 - `uninformative_references()`: The references set aside when ranking the hits.
 - `run_blast()`: A lower-level function to run a BLAST search and return the raw output.
 - `parse_fasta()`: Extracts sequences from a FASTA file.

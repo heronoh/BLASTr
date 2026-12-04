@@ -261,7 +261,9 @@ A sequence without hits has one row with empty hit fields.
   several references agreeing.
 - `Taxids at best`: the taxids tied with the best hit, for a lowest
   common ancestor; `At best truncated`: the tie may go beyond the
-  subjects BLAST returned (`search_alignments`).
+  subjects BLAST returned (`search_alignments`). `extend_ties()`
+  searches those sequences again with more subjects (1,000, then 5,000),
+  until the tie ends.
 - `Best low qcov`: the best hit covers less than `perc_qcov_hsp` of the
   query.
 - `N uninformative` and `Best uninformative score`: uninformative hits
@@ -300,13 +302,19 @@ print(exit_code_df[c("exit_code", "stderr")])
 `get_tax()` reads the NCBI taxonomy from a local SQLite database. It
 takes taxids or a BLASTr result and returns one row per taxid, with the
 ranks, the full `lineage` and its `lineage_taxids`. `blast_lca()` gives,
-for each sequence, the deepest taxon that holds at least 90% of the hits
-tied with the best one (`consensus`): one mislabelled reference among
-many tied hits does not push the identification up to a high rank, and
-with up to 9 tied hits all of them must agree. Hits named only above
-genus (“Bacterium”, “Entolomataceae sp.”) do not vote when a named
-species is tied with them (`named_first`), while “Picea sp.” still does
-(another species of the genus). When that taxon has no standard rank
+for each sequence, the deepest taxon that holds at least 90% of the
+votes of the hits tied with the best one (`consensus`). Each species
+votes once, whatever the number of its references, so a species with
+few references is not hidden by one with many; with up to 9 voting taxa
+all of them must agree. Hits named only above genus (“Bacterium”,
+“Entolomataceae sp.”) do not vote when a named species of the same
+phylum is tied with them (`named_first`); of another phylum, they vote
+and the ancestor goes above the conflict. “Picea sp.” still votes
+(another species of the genus). `Tied taxa` lists the taxa of the tie
+with their numbers of references and haplotypes, and `Tie key names` /
+`Tie key` give the group of the tie (the taxa just below the ancestor
+where the voters fall), which tells apart sequences of the same ancestor
+tied among different taxa. When that taxon has no standard rank
 (e.g. the clade “Heliantheae alliance”), `LCA name` keeps it and
 `LCA ranked name` / `LCA ranked rank` give the nearest ranked taxon
 above it (here the subfamily Asteroideae). The database comes with the
@@ -409,6 +417,8 @@ guarantee. `log_dir` keeps a log of your own searches (see
 - `get_tax()`, `make_taxonomy_db()`: Taxonomy of NCBI taxids from a
   local database.
 - `blast_lca()`: Consensus lowest common ancestor of the best hits.
+- `extend_ties()`: Searches again, with more subjects, the sequences
+  whose tie was cut.
 - `uninformative_references()`: The references set aside when ranking
   the hits.
 - `run_blast()`: A lower-level function to run a BLAST search and return

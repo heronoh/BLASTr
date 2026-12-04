@@ -1,0 +1,29 @@
+testthat::test_that("extend_ties: only the cut sequences, until the tie ends", {
+  skip_if_no_blast()
+  seqs <- readLines(fs::path_package("BLASTr", "extdata", "seqs_test", ext = "txt"))
+  # one subject per sequence: every tie reaches the last subject
+  r <- parallel_blast(seqs, tmp_blast_db_path, num_alignments = 1, search_alignments = 1, total_cores = 1,
+                      retry_times = 0, verbose = "silent")
+  s <- blast_summary(r)
+  testthat::expect_equal(sum(s$`At best truncated`, na.rm = TRUE), 5L)
+  # mt_mode passed to parallel_blast() (it failed with any value up to 2026-12)
+  e <- extend_ties(r, steps = c(2, 50), mt_mode = 1, verbose = "silent")
+  se <- blast_summary(e)
+  testthat::expect_equal(se$Sequence, s$Sequence)
+  testthat::expect_false(any(se$`At best truncated`, na.rm = TRUE))
+  # the sequence without hits is not searched again
+  testthat::expect_equal(e$search_alignments[is.na(e$blast_rank)], 1L)
+  testthat::expect_true(all(e$search_alignments[!is.na(e$blast_rank)] == 2L))
+  log <- attr(e, "BLASTr_metadata")$extend_ties
+  testthat::expect_equal(log$search_alignments, 2L)
+  testthat::expect_equal(log$n_seqs, 5L)
+  testthat::expect_equal(log$still_cut, 0L)
+  # the same hits as a search of 2 subjects
+  r2 <- parallel_blast(seqs, tmp_blast_db_path, num_alignments = 1, search_alignments = 2, total_cores = 1,
+                       retry_times = 0, verbose = "silent")
+  testthat::expect_equal(e$subject, r2$subject)
+  testthat::expect_equal(se$`N hits`, blast_summary(r2)$`N hits`)
+  # the settings stay those of the first search
+  testthat::expect_equal(attr(e, "BLASTr_metadata")$search_alignments, 1L)
+  testthat::expect_error(extend_ties(tibble::tibble(Sequence = "A")), class = "blastr_no_metadata_error")
+})

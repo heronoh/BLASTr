@@ -35,8 +35,8 @@ accession, with or without version).
 
 Organisms named only at a high rank or in open nomenclature (e.g.
 "Bacterium", "Picea sp.") are not here: their lineage is right, only
-shallow. \code{\link[=blast_lca]{blast_lca()}} sets them aside when a named species is tied with
-them.
+shallow. \code{\link[=blast_lca]{blast_lca()}} sets them aside when a named species of the same
+phylum is tied with them.
 }
 \examples{
 uninformative_references()
@@ -47,6 +47,7 @@ Other result functions:
 \code{\link[=blast_lca]{blast_lca()}},
 \code{\link[=blast_summary]{blast_summary()}},
 \code{\link[=check_hits]{check_hits()}},
+\code{\link[=extend_ties]{extend_ties()}},
 \code{\link[=similarity_score]{similarity_score()}}
 }
 \concept{result functions}

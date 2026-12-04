@@ -50,6 +50,7 @@ Other result functions:
 \code{\link[=blast_lca]{blast_lca()}},
 \code{\link[=blast_summary]{blast_summary()}},
 \code{\link[=check_hits]{check_hits()}},
+\code{\link[=extend_ties]{extend_ties()}},
 \code{\link[=similarity_score]{similarity_score()}},
 \code{\link[=uninformative_references]{uninformative_references()}}
 }

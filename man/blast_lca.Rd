@@ -11,24 +11,26 @@ blast_lca(
   ties = c("at_best", "at_best_refs"),
   taxonomy = NULL,
   taxonomy_db = NULL,
-  taxdump = NULL
+  taxdump = NULL,
+  vote = c("species", "hit")
 )
 }
 \arguments{
 \item{x}{BLASTr results: long, as returned by \code{\link[=parallel_blast]{parallel_blast()}}, or wide
-(converted with \code{\link[=as_blast_long]{as_blast_long()}}).}
+(converted with \code{\link[=as_blast_long]{as_blast_long()}}). With the \code{btop}, \verb{query start} and
+\verb{query end} of the hits (the long format of \code{\link[=parallel_blast]{parallel_blast()}} has them),
+\verb{Tied taxa} also counts the haplotypes.}
 
-\item{consensus}{Fraction of the tied hits (with known taxid) that the
-ancestor must contain, above 0.5. Defaults to \code{0.9}.}
+\item{consensus}{Fraction of the votes that the ancestor must contain,
+above 0.5. Defaults to \code{0.9}.}
 
 \item{named_first}{If \code{TRUE} (default), the tied hits named only above
 genus (e.g. "Bacterium", "alpha proteobacterium XYZ", "Entolomataceae
-sp.") do not vote when a named species is tied with them: their lineage
-is right but shallow, and would pull the ancestor up. Hits in open
-nomenclature within a genus ("Picea sp.", "Carex cf. flava") still
-vote: they are other species of that genus (or of another one), and
-keep the ancestor at the genus (or above) instead of on the named
-species. They count in \verb{N tied}; \verb{LCA support} is among the voters.}
+sp.") do not vote when a named species of the same phylum is tied with
+them (see Description); with \code{vote = "hit"}, when any named species is
+tied with them. Hits in open nomenclature within a genus ("Picea sp.",
+"Carex cf. flava") still vote: they are other species of that genus.
+They all count in \verb{N tied}.}
 
 \item{ties}{Column of \code{x} with the tied hits: \code{"at_best"} (default, the
 rule of \code{check_tolerance} in \code{\link[=parallel_blast]{parallel_blast()}}) or \code{"at_best_refs"} (the
@@ -39,9 +41,16 @@ rule by references; needs results of \code{\link[=parallel_blast]{parallel_blast
 (default) calls \code{get_tax(x, taxonomy_db, taxdump = taxdump)}. Its rank
 columns define the ranks of \verb{LCA ranked ...}: keep only some (e.g.
 \code{species}, \code{genus}, \code{family}, \code{order}) to place the ranked ancestor on
-them.}
+them. The vote uses its \code{species} and \code{genus} columns, and \code{phylum},
+\code{kingdom} and \code{domain} (or \code{superkingdom}) for the open names; the tie
+key, the ranks listed in Description that it has.}
 
 \item{taxonomy_db, taxdump}{Passed to \code{\link[=get_tax]{get_tax()}}.}
+
+\item{vote}{\code{"species"} (default): one vote per species (see Description).
+\code{"hit"}: one vote per tied hit, and open names without genus never vote
+beside a named species, as in BLASTr up to the end of 2026-11 (for
+comparisons).}
 }
 \value{
 A tibble with one row per sequence: \code{Sequence}, \verb{LCA taxid},
@@ -51,18 +60,67 @@ without one of the ranks of \code{\link[=get_tax]{get_tax()}}, e.g. a clade or a
 itself when it has one of those ranks, otherwise the deepest node above
 it that has one; a species in open nomenclature, e.g. "Picea sp. X",
 goes to its genus: for tables by rank), \verb{LCA support} (fraction of the
-tied hits it contains), \verb{N tied} (hits at best) and \verb{N tied no taxid}.
+votes it contains), \verb{N tied} (hits at best, voting or not),
+\verb{N tied no taxid}, \verb{N tied taxa} (taxa that vote), \verb{Tied taxa} (the
+taxa of the tied hits with known taxid, as "Puma concolor (86 refs;
+3 hap); Panthera onca (2 refs; 1 hap)": the ones that vote, by number of
+references and then by the position of their best hit, those outside the
+ancestor marked \code{"outside LCA"}, then the ones that do not vote, marked
+\code{"not voting"}), \verb{Tie key names} (the taxa of the key, sorted,
+separated by \code{"; "}) and \verb{Tie key} (MD5 of their taxids, sorted as numbers
+and separated by \code{";"}; both \code{NA} when the votes fall in one taxon).
 \code{NA} for sequences without hits. Join \verb{get_tax(result$}LCA taxid\verb{)} for
 its ranks and lineage. With \code{ties = "at_best_refs"}, also
 \verb{Species flag} and \verb{Flagged species} (see Description).
+
+The attribute \code{"tied_hits"} has one row per tied hit (in the order of
+\code{x}): \code{Sequence}, \code{blast_rank} and \code{subject} (when \code{x} has them),
+\code{staxid}, \verb{Tied taxon} and \verb{Tied taxon taxid} (its entry in \verb{Tied taxa}),
+\code{Vote} (\code{"yes"}, \code{"outside LCA"}, \code{"not voting"}; \code{NA} without known
+taxid) and \code{Haplotype} (its variant within the taxon, \code{1} for the one of
+the longest alignment; \code{NA} without \code{btop}).
 }
 \description{
 For each sequence, the taxon shared by the hits tied with the best one
 (\code{at_best}, see \code{\link[=parallel_blast]{parallel_blast()}}): the deepest node of the NCBI
-taxonomy that contains at least \code{consensus} of them. With
+taxonomy that contains at least \code{consensus} of the votes. With
 \code{consensus = 1} it is the strict lowest common ancestor; below 1, a few
-mislabelled references among many tied hits (e.g. one "Picramnia" among
-44 \emph{Picea}) do not push the identification up to a high rank.
+dissenting votes among many do not push the identification up to a high
+rank.
+
+\strong{One vote per species} (\code{vote = "species"}, the default). The tied hits
+of a species vote once, whatever the number of its references: a species
+with few references is not hidden by one with many. Subspecies and strains
+vote with their species. A species in open nomenclature within a genus
+("Canis sp. X") is a species of its own and votes. A hit with a taxid above
+species votes once for that taxon.
+
+\strong{Open names without genus} ("Bacterium", "Megascolecidae sp.",
+"Arachnida sp."): with \code{named_first = TRUE}, when a named species is tied
+with them, they vote only when they are of another phylum than every named
+species tied (of another kingdom or domain, when they have no phylum).
+Their lineage is right but shallow: of the phylum of the named species,
+they would only pull the ancestor up; of another phylum, they are a
+conflict, and the ancestor goes above it. The ones that do not vote are
+listed in \verb{Tied taxa} as \code{"not voting"}.
+
+\strong{Tie group.} When the votes fall in more than one taxon, \verb{Tie key names}
+and \verb{Tie key} tell the group of the tie: the taxa just below the ancestor
+where the voters fall, on the ranks domain, kingdom, phylum, class, order,
+family, genus and species (not on intermediate ones such as subfamily, tribe
+or clades without rank): an ancestor in Felidae is keyed by genera
+("Panthera; Puma"), one in a genus by species. A voter without that rank goes
+by the next one below it, or by its own taxon when it has none below the
+ancestor. Voters outside the ancestor (possible only with at least 10
+voting taxa, by the consensus) are not in the key; \verb{Tied taxa} marks them
+\code{"outside LCA"}. Sequences whose ties differ only within those taxa share
+the key.
+
+\strong{References and haplotypes} are shown in \verb{Tied taxa}, with no weight in
+the vote: the number of tied references of each taxon and, when \code{x} has
+the \code{btop} of the hits, the number of variants among them (references with
+the same differences to the query on the region both cover are one
+variant, so a reference only shorter at one end is the same variant).
 
 With \code{ties = "at_best_refs"}, the tied hits are the ones of the tie rule by
 references (\code{at_best_refs}, see \code{\link[=parallel_blast]{parallel_blast()}}), and two columns are
@@ -81,12 +139,10 @@ taxid (\code{0}, empty, not in the taxonomy) do not vote, nor do the hits
 flagged as not \code{informative} (see \code{\link[=uninformative_references]{uninformative_references()}}). A hit
 with several taxids votes with the first one.
 
-The default \code{0.9} was chosen on sequences of known taxonomy (see
-\verb{dev/benchmark/R/10_rank_calibration.R}): compared with the strict
-ancestor it resolved 3 points more genera with almost no more errors,
-while also accepting one dissenting hit among few ("N - 1") resolved more
-but about half of the extra ones wrong. With up to 9 tied hits, \code{0.9} is
-the strict ancestor.
+The default \code{0.9} was chosen on sequences of known taxonomy, with one vote
+per hit (see \verb{dev/benchmark/R/10_rank_calibration.R}): compared with the
+strict ancestor it resolved 3 points more genera with almost no more
+errors. With up to 9 votes, \code{0.9} is the strict ancestor.
 }
 \examples{
 # a simplified NCBI taxdump: Hominidae with the genera Homo and Pan
@@ -127,6 +183,7 @@ Other result functions:
 \code{\link[=as_blast_long]{as_blast_long()}},
 \code{\link[=blast_summary]{blast_summary()}},
 \code{\link[=check_hits]{check_hits()}},
+\code{\link[=extend_ties]{extend_ties()}},
 \code{\link[=similarity_score]{similarity_score()}},
 \code{\link[=uninformative_references]{uninformative_references()}}
 }

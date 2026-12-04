@@ -96,11 +96,11 @@ blast_summary(res)
 ```
 
 `Check ID` is `"best ID"` when all the hits at best among the first 10 have the taxid of the first hit, and `"check ID"` otherwise (another taxid, or an unknown one, as here: the example database has no taxids).
-`At best truncated` is `TRUE` when the last subject BLAST returned is tied with the best one, so more tied subjects may exist beyond `search_alignments`.
+`At best truncated` is `TRUE` when the last subject BLAST returned is tied with the best one, so more tied subjects may exist beyond `search_alignments`; `extend_ties(res)` searches those sequences again with more subjects (1,000, then 5,000), until the tie ends.
 
 ## Taxonomy and the lowest common ancestor
 
-With a database that has taxids (`download_blast_db()`, `make_unite_db()`, `make_silva_db()`, or `make_blast_db(taxid_map = )`), `get_tax()` adds the NCBI taxonomy of each taxid from a local SQLite database (it comes with `download_blast_db()`; otherwise `get_tax(res, download = TRUE)` downloads the NCBI taxdump of the date of the BLAST database once), and `blast_lca()` gives the deepest taxon that contains at least 90% of the hits tied with the best one:
+With a database that has taxids (`download_blast_db()`, `make_unite_db()`, `make_silva_db()`, or `make_blast_db(taxid_map = )`), `get_tax()` adds the NCBI taxonomy of each taxid from a local SQLite database (it comes with `download_blast_db()`; otherwise `get_tax(res, download = TRUE)` downloads the NCBI taxdump of the date of the BLAST database once), and `blast_lca()` gives the deepest taxon that contains at least 90% of the votes of the hits tied with the best one (one vote per species), with the taxa of the tie (`Tied taxa`) and its group (`Tie key`):
 
 ```{r}
 #| label: taxonomy

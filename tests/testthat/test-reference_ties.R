@@ -95,12 +95,12 @@ testthat::test_that("blast_lca(ties = 'at_best_refs'): ancestor of the reference
   # three different sequences of 200 bp
   long <- blast_long(hits, c("q1", "q2", "q3"), c(q200, sub("A$", "C", q200), sub("^A", "C", q200)), num_alignments = 10L)
   res <- blast_lca(long, ties = "at_best_refs", taxonomy_db = db)
-  testthat::expect_equal(names(res)[11:12], c("Species flag", "Flagged species"))
+  testthat::expect_equal(names(res)[15:16], c("Species flag", "Flagged species"))
   testthat::expect_equal(res$`LCA name`, rep("Homo sapiens", 3))
   testthat::expect_equal(res$`Species flag`, c("single reference", NA, "beyond spread"))
   testthat::expect_equal(res$`Flagged species`, c("Homo sapiens", NA, "Homo sapiens"))
   # b2 is not tied (2% from b1) but is kept: same taxid as the best reference
   testthat::expect_false(long$at_best_refs[long$subject == "b2"])
-  # the default rule gives the same columns as before
-  testthat::expect_equal(ncol(blast_lca(long, taxonomy_db = db)), 10L)
+  # the default rule gives the same columns, without the flag
+  testthat::expect_equal(ncol(blast_lca(long, taxonomy_db = db)), 14L)
 })

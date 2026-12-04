@@ -3,10 +3,44 @@
 #' @description
 #' For each sequence, the taxon shared by the hits tied with the best one
 #' (`at_best`, see [parallel_blast()]): the deepest node of the NCBI
-#' taxonomy that contains at least `consensus` of them. With
+#' taxonomy that contains at least `consensus` of the votes. With
 #' `consensus = 1` it is the strict lowest common ancestor; below 1, a few
-#' mislabelled references among many tied hits (e.g. one "Picramnia" among
-#' 44 *Picea*) do not push the identification up to a high rank.
+#' dissenting votes among many do not push the identification up to a high
+#' rank.
+#'
+#' **One vote per species** (`vote = "species"`, the default). The tied hits
+#' of a species vote once, whatever the number of its references: a species
+#' with few references is not hidden by one with many. Subspecies and strains
+#' vote with their species. A species in open nomenclature within a genus
+#' ("Canis sp. X") is a species of its own and votes. A hit with a taxid above
+#' species votes once for that taxon.
+#'
+#' **Open names without genus** ("Bacterium", "Megascolecidae sp.",
+#' "Arachnida sp."): with `named_first = TRUE`, when a named species is tied
+#' with them, they vote only when they are of another phylum than every named
+#' species tied (of another kingdom or domain, when they have no phylum).
+#' Their lineage is right but shallow: of the phylum of the named species,
+#' they would only pull the ancestor up; of another phylum, they are a
+#' conflict, and the ancestor goes above it. The ones that do not vote are
+#' listed in `Tied taxa` as `"not voting"`.
+#'
+#' **Tie group.** When the votes fall in more than one taxon, `Tie key names`
+#' and `Tie key` tell the group of the tie: the taxa just below the ancestor
+#' where the voters fall, on the ranks domain, kingdom, phylum, class, order,
+#' family, genus and species (not on intermediate ones such as subfamily, tribe
+#' or clades without rank): an ancestor in Felidae is keyed by genera
+#' ("Panthera; Puma"), one in a genus by species. A voter without that rank goes
+#' by the next one below it, or by its own taxon when it has none below the
+#' ancestor. Voters outside the ancestor (possible only with at least 10
+#' voting taxa, by the consensus) are not in the key; `Tied taxa` marks them
+#' `"outside LCA"`. Sequences whose ties differ only within those taxa share
+#' the key.
+#'
+#' **References and haplotypes** are shown in `Tied taxa`, with no weight in
+#' the vote: the number of tied references of each taxon and, when `x` has
+#' the `btop` of the hits, the number of variants among them (references with
+#' the same differences to the query on the region both cover are one
+#' variant, so a reference only shorter at one end is the same variant).
 #'
 #' With `ties = "at_best_refs"`, the tied hits are the ones of the tie rule by
 #' references (`at_best_refs`, see [parallel_blast()]), and two columns are
@@ -25,25 +59,24 @@
 #' flagged as not `informative` (see [uninformative_references()]). A hit
 #' with several taxids votes with the first one.
 #'
-#' The default `0.9` was chosen on sequences of known taxonomy (see
-#' `dev/benchmark/R/10_rank_calibration.R`): compared with the strict
-#' ancestor it resolved 3 points more genera with almost no more errors,
-#' while also accepting one dissenting hit among few ("N - 1") resolved more
-#' but about half of the extra ones wrong. With up to 9 tied hits, `0.9` is
-#' the strict ancestor.
+#' The default `0.9` was chosen on sequences of known taxonomy, with one vote
+#' per hit (see `dev/benchmark/R/10_rank_calibration.R`): compared with the
+#' strict ancestor it resolved 3 points more genera with almost no more
+#' errors. With up to 9 votes, `0.9` is the strict ancestor.
 #'
 #' @param x BLASTr results: long, as returned by [parallel_blast()], or wide
-#'   (converted with [as_blast_long()]).
-#' @param consensus Fraction of the tied hits (with known taxid) that the
-#'   ancestor must contain, above 0.5. Defaults to `0.9`.
+#'   (converted with [as_blast_long()]). With the `btop`, `query start` and
+#'   `query end` of the hits (the long format of [parallel_blast()] has them),
+#'   `Tied taxa` also counts the haplotypes.
+#' @param consensus Fraction of the votes that the ancestor must contain,
+#'   above 0.5. Defaults to `0.9`.
 #' @param named_first If `TRUE` (default), the tied hits named only above
 #'   genus (e.g. "Bacterium", "alpha proteobacterium XYZ", "Entolomataceae
-#'   sp.") do not vote when a named species is tied with them: their lineage
-#'   is right but shallow, and would pull the ancestor up. Hits in open
-#'   nomenclature within a genus ("Picea sp.", "Carex cf. flava") still
-#'   vote: they are other species of that genus (or of another one), and
-#'   keep the ancestor at the genus (or above) instead of on the named
-#'   species. They count in `N tied`; `LCA support` is among the voters.
+#'   sp.") do not vote when a named species of the same phylum is tied with
+#'   them (see Description); with `vote = "hit"`, when any named species is
+#'   tied with them. Hits in open nomenclature within a genus ("Picea sp.",
+#'   "Carex cf. flava") still vote: they are other species of that genus.
+#'   They all count in `N tied`.
 #' @param ties Column of `x` with the tied hits: `"at_best"` (default, the
 #'   rule of `check_tolerance` in [parallel_blast()]) or `"at_best_refs"` (the
 #'   rule by references; needs results of [parallel_blast()] with `btop`).
@@ -52,8 +85,14 @@
 #'   (default) calls `get_tax(x, taxonomy_db, taxdump = taxdump)`. Its rank
 #'   columns define the ranks of `LCA ranked ...`: keep only some (e.g.
 #'   `species`, `genus`, `family`, `order`) to place the ranked ancestor on
-#'   them.
+#'   them. The vote uses its `species` and `genus` columns, and `phylum`,
+#'   `kingdom` and `domain` (or `superkingdom`) for the open names; the tie
+#'   key, the ranks listed in Description that it has.
 #' @param taxonomy_db,taxdump Passed to [get_tax()].
+#' @param vote `"species"` (default): one vote per species (see Description).
+#'   `"hit"`: one vote per tied hit, and open names without genus never vote
+#'   beside a named species, as in BLASTr up to the end of 2026-11 (for
+#'   comparisons).
 #'
 #' @returns A tibble with one row per sequence: `Sequence`, `LCA taxid`,
 #'   `LCA name`, `LCA rank` (`"genus"`, `"family"`, ...; `NA` for a node
@@ -62,10 +101,25 @@
 #'   itself when it has one of those ranks, otherwise the deepest node above
 #'   it that has one; a species in open nomenclature, e.g. "Picea sp. X",
 #'   goes to its genus: for tables by rank), `LCA support` (fraction of the
-#'   tied hits it contains), `N tied` (hits at best) and `N tied no taxid`.
+#'   votes it contains), `N tied` (hits at best, voting or not),
+#'   `N tied no taxid`, `N tied taxa` (taxa that vote), `Tied taxa` (the
+#'   taxa of the tied hits with known taxid, as "Puma concolor (86 refs;
+#'   3 hap); Panthera onca (2 refs; 1 hap)": the ones that vote, by number of
+#'   references and then by the position of their best hit, those outside the
+#'   ancestor marked `"outside LCA"`, then the ones that do not vote, marked
+#'   `"not voting"`), `Tie key names` (the taxa of the key, sorted,
+#'   separated by `"; "`) and `Tie key` (MD5 of their taxids, sorted as numbers
+#'   and separated by `";"`; both `NA` when the votes fall in one taxon).
 #'   `NA` for sequences without hits. Join `get_tax(result$`LCA taxid`)` for
 #'   its ranks and lineage. With `ties = "at_best_refs"`, also
 #'   `Species flag` and `Flagged species` (see Description).
+#'
+#'   The attribute `"tied_hits"` has one row per tied hit (in the order of
+#'   `x`): `Sequence`, `blast_rank` and `subject` (when `x` has them),
+#'   `staxid`, `Tied taxon` and `Tied taxon taxid` (its entry in `Tied taxa`),
+#'   `Vote` (`"yes"`, `"outside LCA"`, `"not voting"`; `NA` without known
+#'   taxid) and `Haplotype` (its variant within the taxon, `1` for the one of
+#'   the longest alignment; `NA` without `btop`).
 #'
 #' @examples
 #' # a simplified NCBI taxdump: Hominidae with the genera Homo and Pan
@@ -103,11 +157,13 @@
 #' @family result functions
 #' @export
 blast_lca <- function(x, consensus = 0.9, named_first = TRUE, ties = c("at_best", "at_best_refs"), taxonomy = NULL,
-                      taxonomy_db = NULL, taxdump = NULL) {
+                      taxonomy_db = NULL, taxdump = NULL, vote = c("species", "hit")) {
   if (!is.numeric(consensus) || length(consensus) != 1L || consensus <= 0.5 || consensus > 1) {
     cli::cli_abort(c(`x` = "{.arg consensus} must be a number above 0.5 and at most 1."))
   }
   ties <- rlang::arg_match(ties)
+  vote <- rlang::arg_match(vote)
+  by_species <- identical(vote, "species")
   meta <- attr(x, "BLASTr_metadata")
   x <- as_blast_long(x)
   seqs <- unique(x$Sequence)
@@ -126,9 +182,10 @@ blast_lca <- function(x, consensus = 0.9, named_first = TRUE, ties = c("at_best"
     t[is.na(t) | t %in% unknown_taxids] <- NA_character_
     t
   }
-  voter <- !is.na(x[[ties]]) & x[[ties]]
-  if (!is.null(x[["informative"]])) voter <- voter & !(x[["informative"]] %in% FALSE)
-  tied <- x[voter, c("Sequence", "staxid"), drop = FALSE]
+  is_tied <- !is.na(x[[ties]]) & x[[ties]]
+  if (!is.null(x[["informative"]])) is_tied <- is_tied & !(x[["informative"]] %in% FALSE)
+  sel <- which(is_tied)
+  tied <- x[sel, c("Sequence", "staxid"), drop = FALSE]
   tied$taxid <- taxid_of(tied$staxid)
 
   if (is.null(taxonomy)) {
@@ -144,90 +201,154 @@ blast_lca <- function(x, consensus = 0.9, named_first = TRUE, ties = c("at_best"
       tibble::tibble(taxid = character(0L), lineage_taxids = character(0L))
     }
   }
-  k <- match(tied$taxid, taxonomy$taxid)
-  lin <- strsplit(as.character(ifelse(is.na(k), NA_character_, taxonomy$lineage_taxids[k])), "; ", fixed = TRUE)
-  known <- !vapply(lin, function(l) length(l) == 0L || all(is.na(l)), logical(1L))
-  has_tax <- known
+  ti <- lca_tax_index(taxonomy)
+  k <- match(tied$taxid, as.character(taxonomy$taxid))
+  has_tax <- !is.na(k)
+  has_tax[has_tax] <- ti$known[k[has_tax]]
   # hits named only above genus ("Bacterium", "Entolomataceae sp.") do not
-  # vote when a named species is tied with them; "Picea sp." still votes
-  # (another species of Picea)
+  # vote when a named species is tied with them, unless (one vote per species)
+  # they are of another phylum; "Picea sp." still votes (another species of Picea)
+  excluded <- rep(FALSE, nrow(tied))
   if (isTRUE(named_first) && nrow(tied) > 0L) {
-    sp <- if (!is.null(taxonomy[["species"]])) {
-      taxonomy$species[k]
-    } else if (!is.null(taxonomy[["sci_name"]]) && !is.null(taxonomy[["rank"]])) {
-      ifelse(taxonomy$rank[k] %in% "species", taxonomy$sci_name[k], NA_character_)
-    } else {
-      rep("named", length(k))
-    }
-    named <- known & !is.na(sp) & !grepl(open_nomenclature_pattern, sp, perl = TRUE)
+    sp <- ti$species[k]
+    named <- has_tax & !is.na(sp) & !grepl(open_nomenclature_pattern, sp, perl = TRUE)
     in_genus <- if (!is.null(taxonomy[["genus"]])) !is.na(taxonomy$genus[k]) else rep(TRUE, length(k))
     has_named <- stats::ave(named, factor(tied$Sequence), FUN = any)
-    known <- known & (named | in_genus | !has_named)
+    excluded <- has_tax & !(named | in_genus) & has_named
+    if (by_species && any(excluded)) {
+      ex <- which(excluded)
+      excluded[ex[open_name_votes(tied$Sequence, k, ex, named, taxonomy)]] <- FALSE
+    }
   }
+  voter <- has_tax & !excluded
+  # the taxon of each tied hit (its species, or itself above species) and its variant
+  unit <- ifelse(has_tax, ti$unit_taxid[k], NA_character_)
+  unit_name <- ifelse(has_tax, ti$unit_name[k], NA_character_)
+  hap <- rep(NA_integer_, nrow(tied))
+  if (all(c("btop", "query start", "query end") %in% names(x))) {
+    w <- which(has_tax)
+    hap[w] <- tie_haplotypes(paste(tied$Sequence[w], unit[w], sep = "\r"), as.character(x$btop[sel][w]),
+                             x[["query start"]][sel][w], x[["query end"]][sel][w])
+  }
+  pos <- if (!is.null(x[["blast_rank"]])) as.numeric(x$blast_rank[sel]) else as.numeric(seq_along(sel))
+  vunit <- if (by_species) unit else as.character(seq_len(nrow(tied)))
+  status <- ifelse(has_tax, ifelse(voter, "yes", "not voting"), NA_character_)
 
-  # node names and ranks, for the ancestors found
   by_seq <- split(seq_len(nrow(tied)), factor(tied$Sequence, levels = seqs))
+  lin_of <- function(rows) {
+    kk <- unique(k[rows])
+    if (length(kk) == 1L) ti$lin[[kk]] else common_prefix(ti$lin[kk])
+  }
   res <- lapply(seqs, function(s) {
     i <- by_seq[[s]]
-    n_tied <- length(i)
-    n_unknown <- sum(!has_tax[i])
-    i <- i[known[i]]
-    n <- length(i)
-    if (n == 0L) {
-      return(list(taxid = NA_character_, support = NA_real_, n_tied = n_tied, n_unknown = n_unknown))
+    r <- list(taxid = NA_character_, support = NA_real_, n_tied = length(i), n_unknown = sum(!has_tax[i]),
+              kh = NA_integer_, n_taxa = NA_integer_, taxa = NA_character_, key_names = NA_character_,
+              key = NA_character_, outside = integer(0L))
+    iv <- i[voter[i]]
+    if (!length(iv)) {
+      return(c(r, list(i = i)))
     }
-    l <- lin[i]
-    counts <- table(unlist(lapply(l, unique)))
+    grp <- split(iv, factor(vunit[iv], levels = unique(vunit[iv])))
+    ul <- lapply(grp, lin_of)
+    n <- length(ul)
+    counts <- table(unlist(ul, use.names = FALSE))
     ok <- names(counts)[counts >= ceiling(consensus * n - 1e-9)]
-    if (length(ok) == 0L) {
-      return(list(taxid = NA_character_, support = NA_real_, n_tied = n_tied, n_unknown = n_unknown))
+    if (length(ok)) {
+      # nodes held by more than half of the votes lie on one path: the deepest
+      nodes <- unlist(ul, use.names = FALSE)
+      depth <- unlist(lapply(ul, seq_along), use.names = FALSE)[match(ok, nodes)]
+      best <- ok[which.max(depth)]
+      inside <- vapply(ul, function(l) best %in% l, logical(1L))
+      r$taxid <- best
+      r$support <- sum(inside) / n
+      r$kh <- k[grp[[which(inside)[1L]]][1L]]
+      r$outside <- unlist(grp[!inside], use.names = FALSE)
     }
-    # nodes held by more than half of the hits lie on one path: the deepest
-    depth <- vapply(ok, function(t) max(vapply(l, function(p) {
-      m <- match(t, p)
-      if (is.na(m)) 0L else m
-    }, integer(1L))), integer(1L))
-    best <- ok[which.max(depth)]
-    list(taxid = best, support = as.numeric(counts[[best]]) / n, n_tied = n_tied, n_unknown = n_unknown)
+    c(r, list(i = i))
   })
+  out_rows <- unlist(lapply(res, `[[`, "outside"), use.names = FALSE)
+  if (length(out_rows)) status[out_rows] <- "outside LCA"
+
+  # the taxa of the tied hits, the key of the group
+  key_rank_cols <- intersect(tie_key_ranks, names(taxonomy))
+  for (r in seq_along(res)) {
+    i <- res[[r]]$i
+    j <- i[has_tax[i]]
+    if (length(i)) res[[r]]$n_taxa <- 0L
+    if (!length(j)) next
+    g <- split(j, factor(unit[j], levels = unique(unit[j])))
+    st <- vapply(g, function(m) {
+      if (any(status[m] %in% "yes")) "yes" else if (any(status[m] %in% "outside LCA")) "outside LCA" else "not voting"
+    }, character(1L))
+    nref <- lengths(g)
+    nhap <- vapply(g, function(m) if (anyNA(hap[m])) NA_integer_ else max(hap[m]), integer(1L))
+    first <- vapply(g, function(m) min(pos[m]), numeric(1L))
+    o <- order(match(st, c("yes", "outside LCA", "not voting")), -nref, first)
+    nm <- vapply(g, function(m) unit_name[m[1L]], character(1L))
+    res[[r]]$taxa <- paste(tied_taxon_label(nm[o], nref[o], nhap[o], st[o]), collapse = "; ")
+    res[[r]]$n_taxa <- sum(st != "not voting")
+    best <- res[[r]]$taxid
+    if (is.na(best)) next
+    yes <- which(st == "yes")
+    kt <- character(length(yes))
+    kn <- character(length(yes))
+    for (y in seq_along(yes)) {
+      m <- g[[yes[y]]]
+      m <- m[status[m] %in% "yes"]
+      l <- lin_of(m)
+      p <- match(best, l)
+      k1 <- k[m[1L]]
+      mp <- if (length(key_rank_cols)) ti$main_pos[k1, ] else integer(0L)
+      mp <- mp[!is.na(mp) & mp > p & mp <= length(l)]
+      q <- if (length(mp)) min(mp) else length(l)
+      kt[y] <- l[[q]]
+      kn[y] <- ti$nms[[k1]][[q]]
+    }
+    u <- !duplicated(kt)
+    if (sum(u) >= 2L) {
+      kt <- kt[u]
+      kn <- kn[u]
+      res[[r]]$key_names <- paste(sort(kn, method = "radix"), collapse = "; ")
+      res[[r]]$key <- cli::hash_md5(paste(kt[order(as.numeric(kt))], collapse = ";"))
+    }
+  }
+
   out <- tibble::tibble(
     Sequence = seqs,
     `LCA taxid` = vapply(res, `[[`, character(1L), "taxid"),
     `LCA support` = round(vapply(res, `[[`, numeric(1L), "support"), 4),
     `N tied` = vapply(res, function(r) as.integer(r$n_tied), integer(1L)),
-    `N tied no taxid` = vapply(res, function(r) as.integer(r$n_unknown), integer(1L))
+    `N tied no taxid` = vapply(res, function(r) as.integer(r$n_unknown), integer(1L)),
+    `N tied taxa` = vapply(res, function(r) as.integer(r$n_taxa), integer(1L)),
+    `Tied taxa` = vapply(res, `[[`, character(1L), "taxa"),
+    `Tie key names` = vapply(res, `[[`, character(1L), "key_names"),
+    `Tie key` = vapply(res, `[[`, character(1L), "key")
   )
-  # name and rank of each ancestor, from the lineage of one of its hits
+  # name and rank of each ancestor, from the lineage of one of its voters
   rank_cols <- intersect(c(tax_ranks_default, "superkingdom"), names(taxonomy))
   # and the deepest node at or above it with one of those ranks
   none <- rep(NA_character_, 5L)
-  info <- lapply(seq_along(res), function(r) {
-    t <- res[[r]]$taxid
+  info <- lapply(res, function(rr) {
+    t <- rr$taxid
     if (is.na(t)) return(none)
-    i <- by_seq[[seqs[r]]]
-    i <- i[known[i]]
-    for (h in i) {
-      p <- match(t, lin[[h]])
-      if (!is.na(p)) {
-        row <- taxonomy[k[h], , drop = FALSE]
-        nms <- strsplit(row$lineage, "; ", fixed = TRUE)[[1L]]
-        rank_of <- function(q) {
-          rk <- rank_cols[vapply(rank_cols, function(cc) identical(row[[cc]], nms[q]), logical(1L))]
-          if (q == length(nms) && "rank" %in% names(row)) rk <- row$rank
-          if (length(rk)) rk[1L] else NA_character_
-        }
-        rk <- rank_of(p)
-        q <- p
-        # a species in open nomenclature ("Picea sp. X") is placed on its genus
-        while (q > 0L && (!rank_of(q) %in% rank_cols ||
-          (rank_of(q) %in% "species" && grepl(open_nomenclature_pattern, nms[q], perl = TRUE)))) {
-          q <- q - 1L
-        }
-        if (q == 0L) return(c(nms[p], rk, NA_character_, NA_character_, NA_character_))
-        return(c(nms[p], rk, lin[[h]][q], nms[q], rank_of(q)))
-      }
+    h <- rr$kh
+    p <- match(t, ti$lin[[h]])
+    row <- taxonomy[h, , drop = FALSE]
+    nms <- ti$nms[[h]]
+    rank_of <- function(q) {
+      rk <- rank_cols[vapply(rank_cols, function(cc) identical(as.character(row[[cc]]), nms[q]), logical(1L))]
+      if (q == length(nms) && "rank" %in% names(row)) rk <- row$rank
+      if (length(rk)) rk[1L] else NA_character_
     }
-    none
+    rk <- rank_of(p)
+    q <- p
+    # a species in open nomenclature ("Picea sp. X") is placed on its genus
+    while (q > 0L && (!rank_of(q) %in% rank_cols ||
+      (rank_of(q) %in% "species" && grepl(open_nomenclature_pattern, nms[q], perl = TRUE)))) {
+      q <- q - 1L
+    }
+    if (q == 0L) return(c(nms[p], rk, NA_character_, NA_character_, NA_character_))
+    c(nms[p], rk, ti$lin[[h]][q], nms[q], rank_of(q))
   })
   out$`LCA name` <- vapply(info, `[`, character(1L), 1L)
   out$`LCA rank` <- vapply(info, `[`, character(1L), 2L)
@@ -237,7 +358,7 @@ blast_lca <- function(x, consensus = 0.9, named_first = TRUE, ties = c("at_best"
   out$`N tied`[out$`N tied` == 0L] <- NA_integer_
   cols <- c(
     "Sequence", "LCA taxid", "LCA name", "LCA rank", "LCA ranked taxid", "LCA ranked name", "LCA ranked rank",
-    "LCA support", "N tied", "N tied no taxid"
+    "LCA support", "N tied", "N tied no taxid", "N tied taxa", "Tied taxa", "Tie key names", "Tie key"
   )
   if (refs) {
     kk <- match(taxid_of(x$staxid), taxonomy$taxid)
@@ -252,5 +373,15 @@ blast_lca <- function(x, consensus = 0.9, named_first = TRUE, ties = c("at_best"
     out$`Flagged species` <- fl$`Flagged species`[i]
     cols <- c(cols, "Species flag", "Flagged species")
   }
-  out[, cols]
+  out <- out[, cols]
+  th <- tibble::tibble(Sequence = tied$Sequence)
+  if (!is.null(x[["blast_rank"]])) th$blast_rank <- x$blast_rank[sel]
+  if (!is.null(x[["subject"]])) th$subject <- x$subject[sel]
+  th$staxid <- tied$staxid
+  th$`Tied taxon` <- unit_name
+  th$`Tied taxon taxid` <- unit
+  th$Vote <- status
+  th$Haplotype <- hap
+  attr(out, "tied_hits") <- th
+  out
 }

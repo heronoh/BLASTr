@@ -387,7 +387,10 @@ blast_long <- function(hits, seq_ids, seqs, num_alignments = Inf, rank_by = "sim
 #' @param x Long BLASTr results.
 #' @param check_n,tolerance,rank_by,search_alignments As in [check_hits()].
 #'   `NULL` (default) uses the values of the search, kept in the attribute
-#'   `BLASTr_metadata`, or else `10`, `0.5`, `"similarity"` and `NA`.
+#'   `BLASTr_metadata`, or else `10`, `0.5`, `"similarity"` and `NA`. When
+#'   `x` has a column `search_alignments` (see [extend_ties()]) and
+#'   `search_alignments` is `NULL`, `At best truncated` uses the one of each
+#'   sequence.
 #'
 #' @returns A tibble with `Sequence` and the summary columns.
 #'
@@ -426,6 +429,7 @@ blast_summary <- function(x, check_n = NULL, tolerance = NULL, rank_by = NULL, s
   check_n <- pick(check_n, meta$check_n, 10L)
   tolerance <- pick(tolerance, meta$check_tolerance, 0.5)
   rank_by <- pick(rank_by, meta$rank_by, "similarity")
+  sa_arg <- search_alignments
   search_alignments <- pick(search_alignments, meta$search_alignments, NA_integer_)
   x <- as_blast_long(x, rank_by = rank_by, tolerance = tolerance)
   h <- x[!is.na(x$blast_rank), , drop = FALSE]
@@ -433,6 +437,12 @@ blast_summary <- function(x, check_n = NULL, tolerance = NULL, rank_by = NULL, s
   s <- check_hits(h, check_n = check_n, tolerance = tolerance, rank_by = rank_by, search_alignments = search_alignments)
   names(s)[names(s) == "query"] <- "Sequence"
   out <- dplyr::left_join(tibble::tibble(Sequence = unique(x$Sequence)), s, by = "Sequence")
+  # searches of different sizes (extend_ties()): the cut of each sequence
+  if (!is.null(h[["search_alignments"]]) && is.null(sa_arg)) {
+    cut <- h$at_best %in% TRUE & h$blast_rank >= h$search_alignments
+    tr <- tapply(cut, factor(h$Sequence, levels = out$Sequence), any)
+    out$`At best truncated` <- as.logical(tr[out$Sequence])
+  }
   # counts over all the subjects of the search (see Description)
   counts <- meta$hit_counts
   if (is.data.frame(counts) && all(c("Sequence", hit_count_cols) %in% names(counts))) {
