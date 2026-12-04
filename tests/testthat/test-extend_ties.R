@@ -27,3 +27,17 @@ testthat::test_that("extend_ties: only the cut sequences, until the tie ends", {
   testthat::expect_equal(attr(e, "BLASTr_metadata")$search_alignments, 1L)
   testthat::expect_error(extend_ties(tibble::tibble(Sequence = "A")), class = "blastr_no_metadata_error")
 })
+
+testthat::test_that("extend_ties: log_dir passed to parallel_blast()", {
+  skip_if_no_blast()
+  withr::local_options(BLASTr.log_dir = NULL)
+  withr::local_envvar(BLASTR_LOG_DIR = "")
+  log_dir <- withr::local_tempdir()
+  seqs <- readLines(fs::path_package("BLASTr", "extdata", "seqs_test", ext = "txt"))
+  r <- parallel_blast(seqs, tmp_blast_db_path, num_alignments = 1, search_alignments = 1, total_cores = 1,
+                      retry_times = 0, verbose = "silent", log_dir = log_dir)
+  e <- extend_ties(r, steps = c(2, 50), verbose = "silent", log_dir = log_dir)
+  lg <- read_blast_log(log_dir)
+  testthat::expect_equal(lg$search_alignments, c(1L, 2L))
+  testthat::expect_equal(lg$n_seqs, c(length(seqs), 5L))
+})

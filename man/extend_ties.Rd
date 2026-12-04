@@ -13,6 +13,7 @@ extend_ties(
   mt_mode = NULL,
   db_path = NULL,
   env_name = "blastr-blast-env",
+  log_dir = NULL,
   verbose = c("progress", "silent", "cmd", "output", "full")
 )
 }
@@ -32,6 +33,12 @@ ones of the search of \code{x}.}
 
 \item{db_path}{Database(s) to search. \code{NULL} (default) uses the ones of
 the search of \code{x}.}
+
+\item{log_dir}{Passed to \code{\link[=parallel_blast]{parallel_blast()}}: each step is one search in
+the log, with its number of subjects (\code{search_alignments}). \code{NULL}
+(default) uses the option \code{BLASTr.log_dir} or the environment variable
+\code{BLASTR_LOG_DIR}, as \code{\link[=parallel_blast]{parallel_blast()}}; the \code{log_dir} of the search of
+\code{x} is not reused.}
 }
 \value{
 \code{x} with the rows of the sequences searched again replaced by

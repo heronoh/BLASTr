@@ -24,6 +24,11 @@
 #'   ones of the search of `x`.
 #' @param num_threads,batch_size,mt_mode,env_name,verbose Passed to
 #'   [parallel_blast()].
+#' @param log_dir Passed to [parallel_blast()]: each step is one search in
+#'   the log, with its number of subjects (`search_alignments`). `NULL`
+#'   (default) uses the option `BLASTr.log_dir` or the environment variable
+#'   `BLASTR_LOG_DIR`, as [parallel_blast()]; the `log_dir` of the search of
+#'   `x` is not reused.
 #' @param db_path Database(s) to search. `NULL` (default) uses the ones of
 #'   the search of `x`.
 #'
@@ -53,7 +58,7 @@
 #' @family result functions
 #' @export
 extend_ties <- function(x, steps = c(1000L, 5000L), total_cores = NULL, num_threads = NULL, batch_size = NULL,
-                        mt_mode = NULL, db_path = NULL, env_name = "blastr-blast-env",
+                        mt_mode = NULL, db_path = NULL, env_name = "blastr-blast-env", log_dir = NULL,
                         verbose = c("progress", "silent", "cmd", "output", "full")) {
   verbose <- rlang::arg_match(verbose)
   meta <- attr(x, "BLASTr_metadata")
@@ -93,7 +98,8 @@ extend_ties <- function(x, steps = c(1000L, 5000L), total_cores = NULL, num_thre
       mt_mode = mt_mode, num_alignments = meta$num_alignments, search_alignments = s, perc_id = meta$perc_id,
       perc_qcov_hsp = meta$perc_qcov_hsp, search_qcov_hsp = meta$search_qcov_hsp, check_n = meta$check_n,
       check_tolerance = meta$check_tolerance, rank_by = meta$rank_by, task = na_null(meta$task),
-      uninformative = meta$uninformative, blast_type = meta$blast_type, env_name = env_name, verbose = verbose
+      uninformative = meta$uninformative, blast_type = meta$blast_type, env_name = env_name, log_dir = log_dir,
+      verbose = verbose
     )
     rm <- attr(r, "BLASTr_metadata")
     r$search_alignments <- s

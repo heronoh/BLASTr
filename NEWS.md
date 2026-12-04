@@ -97,7 +97,8 @@
   miss tied taxa: in a sample of 200 cut sequences of a real run, 88% gained
   voting taxa with 1,000 subjects. It returns the results with those
   sequences replaced and a column `search_alignments`, which
-  `blast_summary()` uses for `At best truncated`.
+  `blast_summary()` uses for `At best truncated`. Its `log_dir` is passed to
+  `parallel_blast()`: each step is one search in the log.
 * A second tie rule, by references, kept as an option beside the current
   one, which stays the default (see the benchmark below). `parallel_blast()`
   asks BLAST for the `btop` of each hit (a short summary of the alignment)
