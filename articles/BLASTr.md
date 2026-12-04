@@ -121,7 +121,8 @@ have the taxid of the first hit, and `"check ID"` otherwise (another
 taxid, or an unknown one, as here: the example database has no taxids).
 `At best truncated` is `TRUE` when the last subject BLAST returned is
 tied with the best one, so more tied subjects may exist beyond
-`search_alignments`.
+`search_alignments`; `extend_ties(res)` searches those sequences again
+with more subjects (1,000, then 5,000), until the tie ends.
 
 ## Taxonomy and the lowest common ancestor
 
@@ -137,8 +138,9 @@ comes with
 otherwise `get_tax(res, download = TRUE)` downloads the NCBI taxdump of
 the date of the BLAST database once), and
 [`blast_lca()`](https://heronoh.github.io/BLASTr/reference/blast_lca.md)
-gives the deepest taxon that contains at least 90% of the hits tied with
-the best one:
+gives the deepest taxon that contains at least 90% of the votes of the
+hits tied with the best one (one vote per species), with the taxa of the
+tie (`Tied taxa`) and its group (`Tie key`):
 
 ``` r
 
@@ -188,7 +190,7 @@ sessionInfo()
 #> [1] BLASTr_0.1.7
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] digest_0.6.39   fastmap_1.2.0   xfun_0.62       glue_1.8.1     
+#>  [1] digest_0.6.39   fastmap_1.2.0   xfun_0.63       glue_1.8.1     
 #>  [5] knitr_1.52      htmltools_0.5.9 rmarkdown_2.32  lifecycle_1.0.5
 #>  [9] cli_3.6.6       vctrs_0.7.3     compiler_4.6.2  tools_4.6.2    
 #> [13] evaluate_1.0.5  pillar_1.11.1   yaml_2.3.12     otel_0.3.0     

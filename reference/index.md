@@ -23,6 +23,8 @@
   : Check the agreement of the best BLAST hits
 - [`exit_codes()`](https://heronoh.github.io/BLASTr/reference/exit_codes.md)
   : Exit codes and standard error of the BLAST runs
+- [`extend_ties()`](https://heronoh.github.io/BLASTr/reference/extend_ties.md)
+  : Search again the sequences whose tie was cut
 - [`get_blast_results()`](https://heronoh.github.io/BLASTr/reference/get_blast_results.md)
   : Search one sequence with BLAST, as a table
 - [`get_blastr_cache()`](https://heronoh.github.io/BLASTr/reference/get_blastr_cache.md)

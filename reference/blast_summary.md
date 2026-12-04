@@ -45,7 +45,11 @@ blast_summary(
   As in
   [`check_hits()`](https://heronoh.github.io/BLASTr/reference/check_hits.md).
   `NULL` (default) uses the values of the search, kept in the attribute
-  `BLASTr_metadata`, or else `10`, `0.5`, `"similarity"` and `NA`.
+  `BLASTr_metadata`, or else `10`, `0.5`, `"similarity"` and `NA`. When
+  `x` has a column `search_alignments` (see
+  [`extend_ties()`](https://heronoh.github.io/BLASTr/reference/extend_ties.md))
+  and `search_alignments` is `NULL`, `At best truncated` uses the one of
+  each sequence.
 
 ## Value
 
@@ -57,6 +61,7 @@ Other result functions:
 [`as_blast_long()`](https://heronoh.github.io/BLASTr/reference/as_blast_long.md),
 [`blast_lca()`](https://heronoh.github.io/BLASTr/reference/blast_lca.md),
 [`check_hits()`](https://heronoh.github.io/BLASTr/reference/check_hits.md),
+[`extend_ties()`](https://heronoh.github.io/BLASTr/reference/extend_ties.md),
 [`similarity_score()`](https://heronoh.github.io/BLASTr/reference/similarity_score.md),
 [`uninformative_references()`](https://heronoh.github.io/BLASTr/reference/uninformative_references.md)
 

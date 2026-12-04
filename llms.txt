@@ -272,6 +272,9 @@ gives one row per sequence:
 - `Taxids at best`: the taxids tied with the best hit, for a lowest
   common ancestor; `At best truncated`: the tie may go beyond the
   subjects BLAST returned (`search_alignments`).
+  [`extend_ties()`](https://heronoh.github.io/BLASTr/reference/extend_ties.md)
+  searches those sequences again with more subjects (1,000, then 5,000),
+  until the tie ends.
 - `Best low qcov`: the best hit covers less than `perc_qcov_hsp` of the
   query.
 - `N uninformative` and `Best uninformative score`: uninformative hits
@@ -316,12 +319,18 @@ a BLASTr result and returns one row per taxid, with the ranks, the full
 `lineage` and its `lineage_taxids`.
 [`blast_lca()`](https://heronoh.github.io/BLASTr/reference/blast_lca.md)
 gives, for each sequence, the deepest taxon that holds at least 90% of
-the hits tied with the best one (`consensus`): one mislabelled reference
-among many tied hits does not push the identification up to a high rank,
-and with up to 9 tied hits all of them must agree. Hits named only above
-genus (“Bacterium”, “Entolomataceae sp.”) do not vote when a named
-species is tied with them (`named_first`), while “Picea sp.” still does
-(another species of the genus). When that taxon has no standard rank
+the votes of the hits tied with the best one (`consensus`). Each species
+votes once, whatever the number of its references, so a species with few
+references is not hidden by one with many; with up to 9 voting taxa all
+of them must agree. Hits named only above genus (“Bacterium”,
+“Entolomataceae sp.”) do not vote when a named species of the same
+phylum is tied with them (`named_first`); of another phylum, they vote
+and the ancestor goes above the conflict. “Picea sp.” still votes
+(another species of the genus). `Tied taxa` lists the taxa of the tie
+with their numbers of references and haplotypes, and `Tie key names` /
+`Tie key` give the group of the tie (the taxa just below the ancestor
+where the voters fall), which tells apart sequences of the same ancestor
+tied among different taxa. When that taxon has no standard rank
 (e.g. the clade “Heliantheae alliance”), `LCA name` keeps it and
 `LCA ranked name` / `LCA ranked rank` give the nearest ranked taxon
 above it (here the subfamily Asteroideae). The database comes with the
@@ -453,6 +462,8 @@ guarantee. `log_dir` keeps a log of your own searches (see
   Taxonomy of NCBI taxids from a local database.
 - [`blast_lca()`](https://heronoh.github.io/BLASTr/reference/blast_lca.md):
   Consensus lowest common ancestor of the best hits.
+- [`extend_ties()`](https://heronoh.github.io/BLASTr/reference/extend_ties.md):
+  Searches again, with more subjects, the sequences whose tie was cut.
 - [`uninformative_references()`](https://heronoh.github.io/BLASTr/reference/uninformative_references.md):
   The references set aside when ranking the hits.
 - [`run_blast()`](https://heronoh.github.io/BLASTr/reference/run_blast.md):
@@ -519,6 +530,8 @@ silhouettes are public domain, from
   : Check the agreement of the best BLAST hits
 - [`exit_codes()`](https://heronoh.github.io/BLASTr/reference/exit_codes.md)
   : Exit codes and standard error of the BLAST runs
+- [`extend_ties()`](https://heronoh.github.io/BLASTr/reference/extend_ties.md)
+  : Search again the sequences whose tie was cut
 - [`get_blast_results()`](https://heronoh.github.io/BLASTr/reference/get_blast_results.md)
   : Search one sequence with BLAST, as a table
 - [`get_blastr_cache()`](https://heronoh.github.io/BLASTr/reference/get_blastr_cache.md)

@@ -25,7 +25,8 @@ Organisms named only at a high rank or in open nomenclature (e.g.
 "Bacterium", "Picea sp.") are not here: their lineage is right, only
 shallow.
 [`blast_lca()`](https://heronoh.github.io/BLASTr/reference/blast_lca.md)
-sets them aside when a named species is tied with them.
+sets them aside when a named species of the same phylum is tied with
+them.
 
 ## Usage
 
@@ -52,6 +53,7 @@ Other result functions:
 [`blast_lca()`](https://heronoh.github.io/BLASTr/reference/blast_lca.md),
 [`blast_summary()`](https://heronoh.github.io/BLASTr/reference/blast_summary.md),
 [`check_hits()`](https://heronoh.github.io/BLASTr/reference/check_hits.md),
+[`extend_ties()`](https://heronoh.github.io/BLASTr/reference/extend_ties.md),
 [`similarity_score()`](https://heronoh.github.io/BLASTr/reference/similarity_score.md)
 
 ## Examples

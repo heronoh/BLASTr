@@ -91,6 +91,7 @@ Other result functions:
 [`as_blast_long()`](https://heronoh.github.io/BLASTr/reference/as_blast_long.md),
 [`blast_lca()`](https://heronoh.github.io/BLASTr/reference/blast_lca.md),
 [`blast_summary()`](https://heronoh.github.io/BLASTr/reference/blast_summary.md),
+[`extend_ties()`](https://heronoh.github.io/BLASTr/reference/extend_ties.md),
 [`similarity_score()`](https://heronoh.github.io/BLASTr/reference/similarity_score.md),
 [`uninformative_references()`](https://heronoh.github.io/BLASTr/reference/uninformative_references.md)
 

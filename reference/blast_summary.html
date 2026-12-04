@@ -111,7 +111,10 @@ cut.</p>
 <dt id="arg-check-n-tolerance-rank-by-search-alignments">check_n, tolerance, rank_by, search_alignments<a class="anchor" aria-label="anchor" href="#arg-check-n-tolerance-rank-by-search-alignments"></a></dt>
 <dd><p>As in <code><a href="check_hits.html">check_hits()</a></code>.
 <code>NULL</code> (default) uses the values of the search, kept in the attribute
-<code>BLASTr_metadata</code>, or else <code>10</code>, <code>0.5</code>, <code>"similarity"</code> and <code>NA</code>.</p></dd>
+<code>BLASTr_metadata</code>, or else <code>10</code>, <code>0.5</code>, <code>"similarity"</code> and <code>NA</code>. When
+<code>x</code> has a column <code>search_alignments</code> (see <code><a href="extend_ties.html">extend_ties()</a></code>) and
+<code>search_alignments</code> is <code>NULL</code>, <code>At best truncated</code> uses the one of each
+sequence.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -124,6 +127,7 @@ cut.</p>
 <code><a href="as_blast_long.html">as_blast_long()</a></code>,
 <code><a href="blast_lca.html">blast_lca()</a></code>,
 <code><a href="check_hits.html">check_hits()</a></code>,
+<code><a href="extend_ties.html">extend_ties()</a></code>,
 <code><a href="similarity_score.html">similarity_score()</a></code>,
 <code><a href="uninformative_references.html">uninformative_references()</a></code></p></div>
     </div>
