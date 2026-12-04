@@ -95,6 +95,19 @@
   the species identifications, depending on the marker, to the genus or
   above (species with a congener of identical reference in the marker);
   the open names by phylum, at most 0.9%.
+- With one vote per species, a few references of other phyla tied with
+  many of one species (contaminated or mislabeled, e.g. 3 single
+  references of other phyla beside 4,996 of *Homo sapiens*) took the
+  ancestor above phylum. Now a voting taxon of another phylum than the
+  main one (the one with the most tied references), or without phylum,
+  does not vote when it has at most one tenth of the references of the
+  main phylum (new argument `minor_phylum` of
+  [`blast_lca()`](https://heronoh.github.io/BLASTr/reference/blast_lca.md),
+  default `0.1`; `0` gives the previous rule); `Tied taxa` lists it as
+  `"not voting"`. In the benchmark of primers it did not change the
+  wrong species (+0.00 points); on a real run with the complementary
+  search (EM276), the reads with an ancestor above phylum (or none) went
+  from 1.73 to 1.15 million, and no ancestor went higher.
 
 ### New features
 

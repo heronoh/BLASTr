@@ -24,6 +24,17 @@ named species, they would only pull the ancestor up; of another phylum,
 they are a conflict, and the ancestor goes above it. The ones that do
 not vote are listed in `Tied taxa` as `"not voting"`.
 
+**Taxa of a minor phylum** (`minor_phylum`, with one vote per species).
+The main phylum of a sequence is the one with the most tied references
+among the voters. A voting taxon of another phylum, or without phylum,
+does not vote when it has at most `minor_phylum` (one tenth by default)
+of the references of the main phylum: a few references of other phyla
+tied with thousands of one species (contaminated or mislabeled) would
+otherwise take the ancestor above phylum. It is listed in `Tied taxa` as
+`"not voting"`. Open names without genus that do not vote beside a named
+species of their phylum still do not vote when that species is set aside
+this way.
+
 **Tie group.** When the votes fall in more than one taxon,
 `Tie key names` and `Tie key` tell the group of the tie: the taxa just
 below the ancestor where the voters fall, on the ranks domain, kingdom,
@@ -80,7 +91,8 @@ blast_lca(
   taxonomy = NULL,
   taxonomy_db = NULL,
   taxdump = NULL,
-  vote = c("species", "hit")
+  vote = c("species", "hit"),
+  minor_phylum = 0.1
 )
 ```
 
@@ -130,9 +142,10 @@ blast_lca(
   `get_tax(x, taxonomy_db, taxdump = taxdump)`. Its rank columns define
   the ranks of `LCA ranked ...`: keep only some (e.g. `species`,
   `genus`, `family`, `order`) to place the ranked ancestor on them. The
-  vote uses its `species` and `genus` columns, and `phylum`, `kingdom`
-  and `domain` (or `superkingdom`) for the open names; the tie key, the
-  ranks listed in Description that it has.
+  vote uses its `species` and `genus` columns, `phylum`, `kingdom` and
+  `domain` (or `superkingdom`) for the open names, and `phylum` for
+  `minor_phylum`; the tie key, the ranks listed in Description that it
+  has.
 
 - taxonomy_db, taxdump:
 
@@ -144,7 +157,15 @@ blast_lca(
   `"species"` (default): one vote per species (see Description).
   `"hit"`: one vote per tied hit, and open names without genus never
   vote beside a named species, as in BLASTr up to the end of 2026-11
-  (for comparisons).
+  (for comparisons; `minor_phylum` is not used).
+
+- minor_phylum:
+
+  With `vote = "species"`, a voting taxon of another phylum than the
+  main one, or without phylum, does not vote when it has at most this
+  fraction of the tied references of the main phylum (see Description).
+  Defaults to `0.1`; `0` turns it off. Needs the `phylum` column of
+  `taxonomy`.
 
 ## Value
 
@@ -206,7 +227,7 @@ writeLines(c(
   dmp(9598, "Pan troglodytes", "", "scientific name")
 ), file.path(taxdump, "names.dmp"))
 tax_db <- make_taxonomy_db(tempfile(fileext = ".sqlite"), taxdump = taxdump)
-#> ✔ Taxonomy database: /tmp/RtmpxtLJ2N/file1cf128f52.sqlite (7 taxa).
+#> ✔ Taxonomy database: /tmp/Rtmp7dbSif/file1d535cecd89a.sqlite (7 taxa).
 
 # hits of two sequences: the first one tied between Homo and Pan
 wide <- data.frame(
