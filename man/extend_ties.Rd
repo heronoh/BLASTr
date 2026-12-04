@@ -64,7 +64,9 @@ ones whose tie still reaches the last subject of the largest step stay cut.
 
 The searches use the settings and databases of the search of \code{x} (its
 \code{BLASTr_metadata}, as returned by \code{\link[=parallel_blast]{parallel_blast()}}); only the number of
-subjects changes. Keep the database in RAM: these searches return many
+subjects changes. A setting missing from the metadata (for example, when
+it was rebuilt from a store of results) takes the default of
+\code{\link[=parallel_blast]{parallel_blast()}}. Keep the database in RAM: these searches return many
 subjects per sequence.
 }
 \examples{

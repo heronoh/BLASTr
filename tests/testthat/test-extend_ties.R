@@ -41,3 +41,20 @@ testthat::test_that("extend_ties: log_dir passed to parallel_blast()", {
   testthat::expect_equal(lg$search_alignments, c(1L, 2L))
   testthat::expect_equal(lg$n_seqs, c(length(seqs), 5L))
 })
+
+testthat::test_that("extend_ties: settings missing from the metadata take the defaults of parallel_blast()", {
+  skip_if_no_blast()
+  seqs <- readLines(fs::path_package("BLASTr", "extdata", "seqs_test", ext = "txt"))
+  r <- parallel_blast(seqs, tmp_blast_db_path, num_alignments = 1, search_alignments = 1, total_cores = 1,
+                      retry_times = 0, verbose = "silent")
+  full <- extend_ties(r, steps = 2, verbose = "silent")
+  # metadata rebuilt from the settings of a run, as mtbrcdR does (no check_n, task or uninformative):
+  # check_n = NULL reached check_hits() and failed ("differing number of rows") up to c90948d
+  m <- attr(r, "BLASTr_metadata")
+  attr(r, "BLASTr_metadata") <- m[c("search_alignments", "db_path", "num_alignments", "perc_id", "perc_qcov_hsp",
+                                     "search_qcov_hsp", "check_tolerance", "rank_by", "blast_type", "total_cores")]
+  e <- extend_ties(r, steps = 2, verbose = "silent")
+  testthat::expect_equal(e$subject, full$subject)
+  testthat::expect_equal(blast_summary(e)$`At best truncated`, blast_summary(full)$`At best truncated`)
+  testthat::expect_equal(attr(e, "BLASTr_metadata")$extend_ties$still_cut, 0L)
+})

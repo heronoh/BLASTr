@@ -12,7 +12,9 @@
 #'
 #' The searches use the settings and databases of the search of `x` (its
 #' `BLASTr_metadata`, as returned by [parallel_blast()]); only the number of
-#' subjects changes. Keep the database in RAM: these searches return many
+#' subjects changes. A setting missing from the metadata (for example, when
+#' it was rebuilt from a store of results) takes the default of
+#' [parallel_blast()]. Keep the database in RAM: these searches return many
 #' subjects per sequence.
 #'
 #' @param x Long results of [parallel_blast()] (or of an earlier
@@ -83,7 +85,14 @@ extend_ties <- function(x, steps = c(1000L, 5000L), total_cores = NULL, num_thre
     w <- x$at_best %in% TRUE & !is.na(x$blast_rank) & x$blast_rank >= x$search_alignments
     unique(x$Sequence[w])
   }
-  na_null <- function(v) if (is.null(v) || (length(v) == 1L && is.na(v))) NULL else v
+  # the settings of the search of x; one missing from the metadata (NULL, empty or NA) takes the default of
+  # parallel_blast() instead of reaching it as NULL (check_n = NULL failed in check_hits(), up to c90948d).
+  # `uninformative` = NULL in the metadata means no table and is kept; absent, the default table.
+  given <- function(v) !is.null(v) && length(v) > 0L && !all(is.na(v))
+  settings <- meta[intersect(c("num_alignments", "perc_id", "perc_qcov_hsp", "search_qcov_hsp", "check_n",
+                               "check_tolerance", "rank_by", "task", "blast_type"), names(meta))]
+  settings <- settings[vapply(settings, given, logical(1L))]
+  if ("uninformative" %in% names(meta)) settings["uninformative"] <- list(meta$uninformative)
   log <- list()
   q <- cut_seqs(x)
   for (s in steps) {
@@ -92,15 +101,13 @@ extend_ties <- function(x, steps = c(1000L, 5000L), total_cores = NULL, num_thre
     if (!identical(verbose, "silent")) {
       cli::cli_inform(c(`i` = "{.fun extend_ties}: {length(q)} sequence{?s} with the tie cut; searching {s} subjects."))
     }
-    r <- parallel_blast(
-      q,
-      db_path = db_path, total_cores = total_cores, num_threads = num_threads, batch_size = batch_size,
-      mt_mode = mt_mode, num_alignments = meta$num_alignments, search_alignments = s, perc_id = meta$perc_id,
-      perc_qcov_hsp = meta$perc_qcov_hsp, search_qcov_hsp = meta$search_qcov_hsp, check_n = meta$check_n,
-      check_tolerance = meta$check_tolerance, rank_by = meta$rank_by, task = na_null(meta$task),
-      uninformative = meta$uninformative, blast_type = meta$blast_type, env_name = env_name, log_dir = log_dir,
-      verbose = verbose
-    )
+    r <- do.call(parallel_blast, c(
+      list(q,
+        db_path = db_path, total_cores = total_cores, num_threads = num_threads, batch_size = batch_size,
+        mt_mode = mt_mode, search_alignments = s, env_name = env_name, log_dir = log_dir, verbose = verbose
+      ),
+      settings
+    ))
     rm <- attr(r, "BLASTr_metadata")
     r$search_alignments <- s
     order0 <- unique(x$Sequence)
