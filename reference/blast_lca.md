@@ -22,7 +22,11 @@ every named species tied (of another kingdom or domain, when they have
 no phylum). Their lineage is right but shallow: of the phylum of the
 named species, they would only pull the ancestor up; of another phylum,
 they are a conflict, and the ancestor goes above it. The ones that do
-not vote are listed in `Tied taxa` as `"not voting"`.
+not vote are listed in `Tied taxa` as `"not voting"`. An open name
+without genus and without phylum ("Eukaryota sp.", "fungal sp.",
+"uncultured bacterium") does not vote when a voter with phylum is tied
+with it, named or not ("Pterula sp."): its lineage is short for lack of
+a classification, not because it is of another phylum.
 
 **Taxa of a minor phylum** (`minor_phylum`, with one vote per species).
 The main phylum of a sequence is the one with the most tied references
@@ -34,6 +38,16 @@ otherwise take the ancestor above phylum. It is listed in `Tied taxa` as
 `"not voting"`. Open names without genus that do not vote beside a named
 species of their phylum still do not vote when that species is set aside
 this way.
+
+**Taxa beside a main order of one genus** (`minor_order`, with one vote
+per species). After the minor phylum, the main order is the one with the
+most tied references among the voters left. When all its voters are of
+one genus, a voting taxon of another order, or without order, does not
+vote when it has at most `minor_order` (one hundredth by default) of the
+references of the main order: one reference of a porcupine tied with
+more than 1,000 of *Bos* would otherwise take the ancestor to Mammalia.
+When the main order has voters of more than one genus, the tie may be
+real and nothing changes. It is listed in `Tied taxa` as `"not voting"`.
 
 **Tie group.** When the votes fall in more than one taxon,
 `Tie key names` and `Tie key` tell the group of the tie: the taxa just
@@ -92,7 +106,8 @@ blast_lca(
   taxonomy_db = NULL,
   taxdump = NULL,
   vote = c("species", "hit"),
-  minor_phylum = 0.1
+  minor_phylum = 0.1,
+  minor_order = 0.01
 )
 ```
 
@@ -121,7 +136,9 @@ blast_lca(
   vote when a named species of the same phylum is tied with them (see
   Description); with `vote = "hit"`, when any named species is tied with
   them. Hits in open nomenclature within a genus ("Picea sp.", "Carex
-  cf. flava") still vote: they are other species of that genus. They all
+  cf. flava") still vote: they are other species of that genus. With one
+  vote per species, the open names without genus and without phylum also
+  do not vote when any voter with phylum is tied with them. They all
   count in `N tied`.
 
 - ties:
@@ -143,9 +160,9 @@ blast_lca(
   the ranks of `LCA ranked ...`: keep only some (e.g. `species`,
   `genus`, `family`, `order`) to place the ranked ancestor on them. The
   vote uses its `species` and `genus` columns, `phylum`, `kingdom` and
-  `domain` (or `superkingdom`) for the open names, and `phylum` for
-  `minor_phylum`; the tie key, the ranks listed in Description that it
-  has.
+  `domain` (or `superkingdom`) for the open names, `phylum` for
+  `minor_phylum`, and `order` and `genus` for `minor_order`; the tie
+  key, the ranks listed in Description that it has.
 
 - taxonomy_db, taxdump:
 
@@ -157,7 +174,7 @@ blast_lca(
   `"species"` (default): one vote per species (see Description).
   `"hit"`: one vote per tied hit, and open names without genus never
   vote beside a named species, as in BLASTr up to the end of 2026-11
-  (for comparisons; `minor_phylum` is not used).
+  (for comparisons; `minor_phylum` and `minor_order` are not used).
 
 - minor_phylum:
 
@@ -166,6 +183,14 @@ blast_lca(
   fraction of the tied references of the main phylum (see Description).
   Defaults to `0.1`; `0` turns it off. Needs the `phylum` column of
   `taxonomy`.
+
+- minor_order:
+
+  With `vote = "species"`, when the voters of the main order are all of
+  one genus, a voting taxon of another order, or without order, does not
+  vote when it has at most this fraction of the tied references of the
+  main order (see Description). Defaults to `0.01`; `0` turns it off.
+  Needs the `order` and `genus` columns of `taxonomy`.
 
 ## Value
 
@@ -227,7 +252,7 @@ writeLines(c(
   dmp(9598, "Pan troglodytes", "", "scientific name")
 ), file.path(taxdump, "names.dmp"))
 tax_db <- make_taxonomy_db(tempfile(fileext = ".sqlite"), taxdump = taxdump)
-#> ✔ Taxonomy database: /tmp/Rtmp7dbSif/file1d535cecd89a.sqlite (7 taxa).
+#> ✔ Taxonomy database: /tmp/RtmpQ0vcDD/file1d47713497e8.sqlite (7 taxa).
 
 # hits of two sequences: the first one tied between Homo and Pan
 wide <- data.frame(

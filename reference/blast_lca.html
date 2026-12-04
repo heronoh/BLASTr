@@ -18,7 +18,11 @@ species tied (of another kingdom or domain, when they have no phylum).
 Their lineage is right but shallow: of the phylum of the named species,
 they would only pull the ancestor up; of another phylum, they are a
 conflict, and the ancestor goes above it. The ones that do not vote are
-listed in Tied taxa as &quot;not voting&quot;.
+listed in Tied taxa as &quot;not voting&quot;. An open name without genus and
+without phylum (&quot;Eukaryota sp.&quot;, &quot;fungal sp.&quot;, &quot;uncultured bacterium&quot;) does
+not vote when a voter with phylum is tied with it, named or not (&quot;Pterula
+sp.&quot;): its lineage is short for lack of a classification, not because it
+is of another phylum.
 Taxa of a minor phylum (minor_phylum, with one vote per species). The
 main phylum of a sequence is the one with the most tied references among the
 voters. A voting taxon of another phylum, or without phylum, does not vote
@@ -28,6 +32,15 @@ one species (contaminated or mislabeled) would otherwise take the ancestor
 above phylum. It is listed in Tied taxa as &quot;not voting&quot;. Open names
 without genus that do not vote beside a named species of their phylum still
 do not vote when that species is set aside this way.
+Taxa beside a main order of one genus (minor_order, with one vote per
+species). After the minor phylum, the main order is the one with the most
+tied references among the voters left. When all its voters are of one genus,
+a voting taxon of another order, or without order, does not vote when it has
+at most minor_order (one hundredth by default) of the references of the
+main order: one reference of a porcupine tied with more than 1,000 of Bos
+would otherwise take the ancestor to Mammalia. When the main order has
+voters of more than one genus, the tie may be real and nothing changes. It
+is listed in Tied taxa as &quot;not voting&quot;.
 Tie group. When the votes fall in more than one taxon, Tie key names
 and Tie key tell the group of the tie: the taxa just below the ancestor
 where the voters fall, on the ranks domain, kingdom, phylum, class, order,
@@ -81,7 +94,11 @@ species tied (of another kingdom or domain, when they have no phylum).
 Their lineage is right but shallow: of the phylum of the named species,
 they would only pull the ancestor up; of another phylum, they are a
 conflict, and the ancestor goes above it. The ones that do not vote are
-listed in Tied taxa as &quot;not voting&quot;.
+listed in Tied taxa as &quot;not voting&quot;. An open name without genus and
+without phylum (&quot;Eukaryota sp.&quot;, &quot;fungal sp.&quot;, &quot;uncultured bacterium&quot;) does
+not vote when a voter with phylum is tied with it, named or not (&quot;Pterula
+sp.&quot;): its lineage is short for lack of a classification, not because it
+is of another phylum.
 Taxa of a minor phylum (minor_phylum, with one vote per species). The
 main phylum of a sequence is the one with the most tied references among the
 voters. A voting taxon of another phylum, or without phylum, does not vote
@@ -91,6 +108,15 @@ one species (contaminated or mislabeled) would otherwise take the ancestor
 above phylum. It is listed in Tied taxa as &quot;not voting&quot;. Open names
 without genus that do not vote beside a named species of their phylum still
 do not vote when that species is set aside this way.
+Taxa beside a main order of one genus (minor_order, with one vote per
+species). After the minor phylum, the main order is the one with the most
+tied references among the voters left. When all its voters are of one genus,
+a voting taxon of another order, or without order, does not vote when it has
+at most minor_order (one hundredth by default) of the references of the
+main order: one reference of a porcupine tied with more than 1,000 of Bos
+would otherwise take the ancestor to Mammalia. When the main order has
+voters of more than one genus, the tie may be real and nothing changes. It
+is listed in Tied taxa as &quot;not voting&quot;.
 Tie group. When the votes fall in more than one taxon, Tie key names
 and Tie key tell the group of the tie: the taxa just below the ancestor
 where the voters fall, on the ranks domain, kingdom, phylum, class, order,
@@ -189,7 +215,11 @@ species tied (of another kingdom or domain, when they have no phylum).
 Their lineage is right but shallow: of the phylum of the named species,
 they would only pull the ancestor up; of another phylum, they are a
 conflict, and the ancestor goes above it. The ones that do not vote are
-listed in <code>Tied taxa</code> as <code>"not voting"</code>.</p>
+listed in <code>Tied taxa</code> as <code>"not voting"</code>. An open name without genus and
+without phylum ("Eukaryota sp.", "fungal sp.", "uncultured bacterium") does
+not vote when a voter with phylum is tied with it, named or not ("Pterula
+sp."): its lineage is short for lack of a classification, not because it
+is of another phylum.</p>
 <p><strong>Taxa of a minor phylum</strong> (<code>minor_phylum</code>, with one vote per species). The
 main phylum of a sequence is the one with the most tied references among the
 voters. A voting taxon of another phylum, or without phylum, does not vote
@@ -199,6 +229,15 @@ one species (contaminated or mislabeled) would otherwise take the ancestor
 above phylum. It is listed in <code>Tied taxa</code> as <code>"not voting"</code>. Open names
 without genus that do not vote beside a named species of their phylum still
 do not vote when that species is set aside this way.</p>
+<p><strong>Taxa beside a main order of one genus</strong> (<code>minor_order</code>, with one vote per
+species). After the minor phylum, the main order is the one with the most
+tied references among the voters left. When all its voters are of one genus,
+a voting taxon of another order, or without order, does not vote when it has
+at most <code>minor_order</code> (one hundredth by default) of the references of the
+main order: one reference of a porcupine tied with more than 1,000 of <em>Bos</em>
+would otherwise take the ancestor to Mammalia. When the main order has
+voters of more than one genus, the tie may be real and nothing changes. It
+is listed in <code>Tied taxa</code> as <code>"not voting"</code>.</p>
 <p><strong>Tie group.</strong> When the votes fall in more than one taxon, <code>Tie key names</code>
 and <code>Tie key</code> tell the group of the tie: the taxa just below the ancestor
 where the voters fall, on the ranks domain, kingdom, phylum, class, order,
@@ -247,7 +286,8 @@ errors. With up to 9 votes, <code>0.9</code> is the strict ancestor.</p>
 <span>  taxonomy_db <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  taxdump <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  vote <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"species"</span>, <span class="st">"hit"</span><span class="op">)</span>,</span>
-<span>  minor_phylum <span class="op">=</span> <span class="fl">0.1</span></span>
+<span>  minor_phylum <span class="op">=</span> <span class="fl">0.1</span>,</span>
+<span>  minor_order <span class="op">=</span> <span class="fl">0.01</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -274,6 +314,8 @@ sp.") do not vote when a named species of the same phylum is tied with
 them (see Description); with <code>vote = "hit"</code>, when any named species is
 tied with them. Hits in open nomenclature within a genus ("Picea sp.",
 "Carex cf. flava") still vote: they are other species of that genus.
+With one vote per species, the open names without genus and without
+phylum also do not vote when any voter with phylum is tied with them.
 They all count in <code>N tied</code>.</p></dd>
 
 
@@ -290,9 +332,9 @@ rule by references; needs results of <code><a href="parallel_blast.html">paralle
 columns define the ranks of <code>LCA ranked ...</code>: keep only some (e.g.
 <code>species</code>, <code>genus</code>, <code>family</code>, <code>order</code>) to place the ranked ancestor on
 them. The vote uses its <code>species</code> and <code>genus</code> columns, <code>phylum</code>,
-<code>kingdom</code> and <code>domain</code> (or <code>superkingdom</code>) for the open names, and
-<code>phylum</code> for <code>minor_phylum</code>; the tie key, the ranks listed in Description
-that it has.</p></dd>
+<code>kingdom</code> and <code>domain</code> (or <code>superkingdom</code>) for the open names,
+<code>phylum</code> for <code>minor_phylum</code>, and <code>order</code> and <code>genus</code> for <code>minor_order</code>;
+the tie key, the ranks listed in Description that it has.</p></dd>
 
 
 <dt id="arg-taxonomy-db-taxdump">taxonomy_db, taxdump<a class="anchor" aria-label="anchor" href="#arg-taxonomy-db-taxdump"></a></dt>
@@ -303,7 +345,7 @@ that it has.</p></dd>
 <dd><p><code>"species"</code> (default): one vote per species (see Description).
 <code>"hit"</code>: one vote per tied hit, and open names without genus never vote
 beside a named species, as in BLASTr up to the end of 2026-11 (for
-comparisons; <code>minor_phylum</code> is not used).</p></dd>
+comparisons; <code>minor_phylum</code> and <code>minor_order</code> are not used).</p></dd>
 
 
 <dt id="arg-minor-phylum">minor_phylum<a class="anchor" aria-label="anchor" href="#arg-minor-phylum"></a></dt>
@@ -312,6 +354,14 @@ than the main one, or without phylum, does not vote when it has at most
 this fraction of the tied references of the main phylum (see
 Description). Defaults to <code>0.1</code>; <code>0</code> turns it off. Needs the <code>phylum</code>
 column of <code>taxonomy</code>.</p></dd>
+
+
+<dt id="arg-minor-order">minor_order<a class="anchor" aria-label="anchor" href="#arg-minor-order"></a></dt>
+<dd><p>With <code>vote = "species"</code>, when the voters of the main
+order are all of one genus, a voting taxon of another order, or without
+order, does not vote when it has at most this fraction of the tied
+references of the main order (see Description). Defaults to <code>0.01</code>; <code>0</code>
+turns it off. Needs the <code>order</code> and <code>genus</code> columns of <code>taxonomy</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -371,7 +421,7 @@ the longest alignment; <code>NA</code> without <code>btop</code>).</p>
 <span class="r-in"><span>  <span class="fu">dmp</span><span class="op">(</span><span class="fl">9598</span>, <span class="st">"Pan troglodytes"</span>, <span class="st">""</span>, <span class="st">"scientific name"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">taxdump</span>, <span class="st">"names.dmp"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">tax_db</span> <span class="op">&lt;-</span> <span class="fu"><a href="make_taxonomy_db.html">make_taxonomy_db</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".sqlite"</span><span class="op">)</span>, taxdump <span class="op">=</span> <span class="va">taxdump</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Taxonomy database: <span style="color: #0000BB;">/tmp/Rtmp7dbSif/file1d535cecd89a.sqlite</span> (7 taxa).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Taxonomy database: <span style="color: #0000BB;">/tmp/RtmpQ0vcDD/file1d47713497e8.sqlite</span> (7 taxa).</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># hits of two sequences: the first one tied between Homo and Pan</span></span></span>
 <span class="r-in"><span><span class="va">wide</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
