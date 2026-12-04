@@ -316,6 +316,14 @@
 
 - [`parallel_blast()`](https://heronoh.github.io/BLASTr/reference/parallel_blast.md)
   failed with any `mt_mode` (`` `arg` must be a symbol ``).
+- [`extend_ties()`](https://heronoh.github.io/BLASTr/reference/extend_ties.md)
+  failed (`arguments imply differing number of rows` in
+  [`check_hits()`](https://heronoh.github.io/BLASTr/reference/check_hits.md))
+  when the `BLASTr_metadata` of `x` lacked a setting, such as `check_n`
+  in metadata rebuilt from a store of results: the setting reached
+  [`parallel_blast()`](https://heronoh.github.io/BLASTr/reference/parallel_blast.md)
+  as `NULL`. A missing setting now takes the default of
+  [`parallel_blast()`](https://heronoh.github.io/BLASTr/reference/parallel_blast.md).
 - [`parse_fasta()`](https://heronoh.github.io/BLASTr/reference/parse_fasta.md)
   failed on R 4.3 (`could not find function "declare"`): it called
   [`declare()`](https://rdrr.io/r/base/declare.html), which only exists

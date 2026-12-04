@@ -14,8 +14,12 @@ tie still reaches the last subject of the largest step stay cut.
 The searches use the settings and databases of the search of `x` (its
 `BLASTr_metadata`, as returned by
 [`parallel_blast()`](https://heronoh.github.io/BLASTr/reference/parallel_blast.md));
-only the number of subjects changes. Keep the database in RAM: these
-searches return many subjects per sequence.
+only the number of subjects changes. A setting missing from the metadata
+(for example, when it was rebuilt from a store of results) takes the
+default of
+[`parallel_blast()`](https://heronoh.github.io/BLASTr/reference/parallel_blast.md).
+Keep the database in RAM: these searches return many subjects per
+sequence.
 
 ## Usage
 

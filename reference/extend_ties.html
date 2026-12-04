@@ -9,7 +9,9 @@ default), each sequence until its tie ends before the last subject; the
 ones whose tie still reaches the last subject of the largest step stay cut.
 The searches use the settings and databases of the search of x (its
 BLASTr_metadata, as returned by parallel_blast()); only the number of
-subjects changes. Keep the database in RAM: these searches return many
+subjects changes. A setting missing from the metadata (for example, when
+it was rebuilt from a store of results) takes the default of
+parallel_blast(). Keep the database in RAM: these searches return many
 subjects per sequence."><meta property="og:description" content="BLAST returns at most search_alignments subjects per sequence. When the
 hits tied with the best one reach the last of them (At best truncated in
 blast_summary()), more tied references may exist beyond the cut, and
@@ -20,7 +22,9 @@ default), each sequence until its tie ends before the last subject; the
 ones whose tie still reaches the last subject of the largest step stay cut.
 The searches use the settings and databases of the search of x (its
 BLASTr_metadata, as returned by parallel_blast()); only the number of
-subjects changes. Keep the database in RAM: these searches return many
+subjects changes. A setting missing from the metadata (for example, when
+it was rebuilt from a store of results) takes the default of
+parallel_blast(). Keep the database in RAM: these searches return many
 subjects per sequence."><meta property="og:image" content="https://heronoh.github.io/BLASTr/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -76,7 +80,9 @@ default), each sequence until its tie ends before the last subject; the
 ones whose tie still reaches the last subject of the largest step stay cut.</p>
 <p>The searches use the settings and databases of the search of <code>x</code> (its
 <code>BLASTr_metadata</code>, as returned by <code><a href="parallel_blast.html">parallel_blast()</a></code>); only the number of
-subjects changes. Keep the database in RAM: these searches return many
+subjects changes. A setting missing from the metadata (for example, when
+it was rebuilt from a store of results) takes the default of
+<code><a href="parallel_blast.html">parallel_blast()</a></code>. Keep the database in RAM: these searches return many
 subjects per sequence.</p>
     </div>
 
