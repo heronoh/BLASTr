@@ -13,7 +13,8 @@ blast_lca(
   taxonomy_db = NULL,
   taxdump = NULL,
   vote = c("species", "hit"),
-  minor_phylum = 0.1
+  minor_phylum = 0.1,
+  minor_order = 0.01
 )
 }
 \arguments{
@@ -31,6 +32,8 @@ sp.") do not vote when a named species of the same phylum is tied with
 them (see Description); with \code{vote = "hit"}, when any named species is
 tied with them. Hits in open nomenclature within a genus ("Picea sp.",
 "Carex cf. flava") still vote: they are other species of that genus.
+With one vote per species, the open names without genus and without
+phylum also do not vote when any voter with phylum is tied with them.
 They all count in \verb{N tied}.}
 
 \item{ties}{Column of \code{x} with the tied hits: \code{"at_best"} (default, the
@@ -43,22 +46,28 @@ rule by references; needs results of \code{\link[=parallel_blast]{parallel_blast
 columns define the ranks of \verb{LCA ranked ...}: keep only some (e.g.
 \code{species}, \code{genus}, \code{family}, \code{order}) to place the ranked ancestor on
 them. The vote uses its \code{species} and \code{genus} columns, \code{phylum},
-\code{kingdom} and \code{domain} (or \code{superkingdom}) for the open names, and
-\code{phylum} for \code{minor_phylum}; the tie key, the ranks listed in Description
-that it has.}
+\code{kingdom} and \code{domain} (or \code{superkingdom}) for the open names,
+\code{phylum} for \code{minor_phylum}, and \code{order} and \code{genus} for \code{minor_order};
+the tie key, the ranks listed in Description that it has.}
 
 \item{taxonomy_db, taxdump}{Passed to \code{\link[=get_tax]{get_tax()}}.}
 
 \item{vote}{\code{"species"} (default): one vote per species (see Description).
 \code{"hit"}: one vote per tied hit, and open names without genus never vote
 beside a named species, as in BLASTr up to the end of 2026-11 (for
-comparisons; \code{minor_phylum} is not used).}
+comparisons; \code{minor_phylum} and \code{minor_order} are not used).}
 
 \item{minor_phylum}{With \code{vote = "species"}, a voting taxon of another phylum
 than the main one, or without phylum, does not vote when it has at most
 this fraction of the tied references of the main phylum (see
 Description). Defaults to \code{0.1}; \code{0} turns it off. Needs the \code{phylum}
 column of \code{taxonomy}.}
+
+\item{minor_order}{With \code{vote = "species"}, when the voters of the main
+order are all of one genus, a voting taxon of another order, or without
+order, does not vote when it has at most this fraction of the tied
+references of the main order (see Description). Defaults to \code{0.01}; \code{0}
+turns it off. Needs the \code{order} and \code{genus} columns of \code{taxonomy}.}
 }
 \value{
 A tibble with one row per sequence: \code{Sequence}, \verb{LCA taxid},
@@ -110,7 +119,11 @@ species tied (of another kingdom or domain, when they have no phylum).
 Their lineage is right but shallow: of the phylum of the named species,
 they would only pull the ancestor up; of another phylum, they are a
 conflict, and the ancestor goes above it. The ones that do not vote are
-listed in \verb{Tied taxa} as \code{"not voting"}.
+listed in \verb{Tied taxa} as \code{"not voting"}. An open name without genus and
+without phylum ("Eukaryota sp.", "fungal sp.", "uncultured bacterium") does
+not vote when a voter with phylum is tied with it, named or not ("Pterula
+sp."): its lineage is short for lack of a classification, not because it
+is of another phylum.
 
 \strong{Taxa of a minor phylum} (\code{minor_phylum}, with one vote per species). The
 main phylum of a sequence is the one with the most tied references among the
@@ -121,6 +134,16 @@ one species (contaminated or mislabeled) would otherwise take the ancestor
 above phylum. It is listed in \verb{Tied taxa} as \code{"not voting"}. Open names
 without genus that do not vote beside a named species of their phylum still
 do not vote when that species is set aside this way.
+
+\strong{Taxa beside a main order of one genus} (\code{minor_order}, with one vote per
+species). After the minor phylum, the main order is the one with the most
+tied references among the voters left. When all its voters are of one genus,
+a voting taxon of another order, or without order, does not vote when it has
+at most \code{minor_order} (one hundredth by default) of the references of the
+main order: one reference of a porcupine tied with more than 1,000 of \emph{Bos}
+would otherwise take the ancestor to Mammalia. When the main order has
+voters of more than one genus, the tie may be real and nothing changes. It
+is listed in \verb{Tied taxa} as \code{"not voting"}.
 
 \strong{Tie group.} When the votes fall in more than one taxon, \verb{Tie key names}
 and \verb{Tie key} tell the group of the tie: the taxa just below the ancestor

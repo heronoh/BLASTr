@@ -115,6 +115,49 @@ minor_phylum_rows <- function(seq, unit, phylum, voter, share) {
   w[drop[gi]]
 }
 
+# Voting taxa beside a main order of one genus (hub 2026-12-04-1730, D25 with
+# the compact core of one genus and one hundredth): the main order of a
+# sequence is the one with the most references among its voters (the first in
+# the order of the hits on a tie); when all the voters of that order are of one
+# genus, the voters of another order, or without order, with at most `share` of
+# its references stop voting. A taxon has the order of its first hit with one
+# and the genus of its first hit. Returns the rows of the voters that stop voting.
+minor_order_rows <- function(seq, unit, ord, genus, voter, share) {
+  w <- which(voter)
+  if (!length(w) || share <= 0) return(integer(0L))
+  g <- paste(seq[w], unit[w], sep = "\r")
+  ug <- unique(g)
+  gi <- match(g, ug)
+  refs <- tabulate(gi, length(ug))
+  first_row <- !duplicated(gi)
+  useq <- seq[w][first_row]
+  ugen <- as.character(genus[w])[first_row]
+  od <- as.character(ord[w])
+  ko <- which(!is.na(od))
+  ko <- ko[!duplicated(gi[ko])]
+  uod <- rep(NA_character_, length(ug))
+  uod[gi[ko]] <- od[ko]
+  # references of each order in each sequence, then the main one
+  has <- which(!is.na(uod))
+  if (!length(has)) return(integer(0L))
+  ok <- paste(useq[has], uod[has], sep = "\r")
+  uok <- unique(ok)
+  otot <- tabulate(rep(match(ok, uok), refs[has]), length(uok))
+  first <- match(uok, ok)
+  oseq <- useq[has][first]
+  ood <- uod[has][first]
+  o <- order(match(oseq, unique(oseq)), -otot, first)
+  m <- o[!duplicated(oseq[o])]
+  j <- match(useq, oseq[m])
+  main <- ood[m][j]
+  in_main <- !is.na(j) & !is.na(uod) & uod == main
+  # the main order is compact when all its voters are of one genus
+  one_genus <- tapply(ugen[in_main], useq[in_main], function(v) !anyNA(v) && length(unique(v)) == 1L)
+  compact <- !is.na(j) & useq %in% names(one_genus)[one_genus %in% TRUE]
+  drop <- compact & (is.na(uod) | uod != main) & refs <= share * otot[m][j] + 1e-9
+  w[drop[gi]]
+}
+
 # Haplotypes of the references of each group (a taxon of a query), from the
 # alignment: references with the same differences to the query on the region
 # both cover are one variant, so a reference only shorter at one end is the

@@ -22,7 +22,11 @@
 #' Their lineage is right but shallow: of the phylum of the named species,
 #' they would only pull the ancestor up; of another phylum, they are a
 #' conflict, and the ancestor goes above it. The ones that do not vote are
-#' listed in `Tied taxa` as `"not voting"`.
+#' listed in `Tied taxa` as `"not voting"`. An open name without genus and
+#' without phylum ("Eukaryota sp.", "fungal sp.", "uncultured bacterium") does
+#' not vote when a voter with phylum is tied with it, named or not ("Pterula
+#' sp."): its lineage is short for lack of a classification, not because it
+#' is of another phylum.
 #'
 #' **Taxa of a minor phylum** (`minor_phylum`, with one vote per species). The
 #' main phylum of a sequence is the one with the most tied references among the
@@ -33,6 +37,16 @@
 #' above phylum. It is listed in `Tied taxa` as `"not voting"`. Open names
 #' without genus that do not vote beside a named species of their phylum still
 #' do not vote when that species is set aside this way.
+#'
+#' **Taxa beside a main order of one genus** (`minor_order`, with one vote per
+#' species). After the minor phylum, the main order is the one with the most
+#' tied references among the voters left. When all its voters are of one genus,
+#' a voting taxon of another order, or without order, does not vote when it has
+#' at most `minor_order` (one hundredth by default) of the references of the
+#' main order: one reference of a porcupine tied with more than 1,000 of *Bos*
+#' would otherwise take the ancestor to Mammalia. When the main order has
+#' voters of more than one genus, the tie may be real and nothing changes. It
+#' is listed in `Tied taxa` as `"not voting"`.
 #'
 #' **Tie group.** When the votes fall in more than one taxon, `Tie key names`
 #' and `Tie key` tell the group of the tie: the taxa just below the ancestor
@@ -86,6 +100,8 @@
 #'   them (see Description); with `vote = "hit"`, when any named species is
 #'   tied with them. Hits in open nomenclature within a genus ("Picea sp.",
 #'   "Carex cf. flava") still vote: they are other species of that genus.
+#'   With one vote per species, the open names without genus and without
+#'   phylum also do not vote when any voter with phylum is tied with them.
 #'   They all count in `N tied`.
 #' @param ties Column of `x` with the tied hits: `"at_best"` (default, the
 #'   rule of `check_tolerance` in [parallel_blast()]) or `"at_best_refs"` (the
@@ -96,19 +112,24 @@
 #'   columns define the ranks of `LCA ranked ...`: keep only some (e.g.
 #'   `species`, `genus`, `family`, `order`) to place the ranked ancestor on
 #'   them. The vote uses its `species` and `genus` columns, `phylum`,
-#'   `kingdom` and `domain` (or `superkingdom`) for the open names, and
-#'   `phylum` for `minor_phylum`; the tie key, the ranks listed in Description
-#'   that it has.
+#'   `kingdom` and `domain` (or `superkingdom`) for the open names,
+#'   `phylum` for `minor_phylum`, and `order` and `genus` for `minor_order`;
+#'   the tie key, the ranks listed in Description that it has.
 #' @param taxonomy_db,taxdump Passed to [get_tax()].
 #' @param vote `"species"` (default): one vote per species (see Description).
 #'   `"hit"`: one vote per tied hit, and open names without genus never vote
 #'   beside a named species, as in BLASTr up to the end of 2026-11 (for
-#'   comparisons; `minor_phylum` is not used).
+#'   comparisons; `minor_phylum` and `minor_order` are not used).
 #' @param minor_phylum With `vote = "species"`, a voting taxon of another phylum
 #'   than the main one, or without phylum, does not vote when it has at most
 #'   this fraction of the tied references of the main phylum (see
 #'   Description). Defaults to `0.1`; `0` turns it off. Needs the `phylum`
 #'   column of `taxonomy`.
+#' @param minor_order With `vote = "species"`, when the voters of the main
+#'   order are all of one genus, a voting taxon of another order, or without
+#'   order, does not vote when it has at most this fraction of the tied
+#'   references of the main order (see Description). Defaults to `0.01`; `0`
+#'   turns it off. Needs the `order` and `genus` columns of `taxonomy`.
 #'
 #' @returns A tibble with one row per sequence: `Sequence`, `LCA taxid`,
 #'   `LCA name`, `LCA rank` (`"genus"`, `"family"`, ...; `NA` for a node
@@ -173,13 +194,18 @@
 #' @family result functions
 #' @export
 blast_lca <- function(x, consensus = 0.9, named_first = TRUE, ties = c("at_best", "at_best_refs"), taxonomy = NULL,
-                      taxonomy_db = NULL, taxdump = NULL, vote = c("species", "hit"), minor_phylum = 0.1) {
+                      taxonomy_db = NULL, taxdump = NULL, vote = c("species", "hit"), minor_phylum = 0.1,
+                      minor_order = 0.01) {
   if (!is.numeric(consensus) || length(consensus) != 1L || consensus <= 0.5 || consensus > 1) {
     cli::cli_abort(c(`x` = "{.arg consensus} must be a number above 0.5 and at most 1."))
   }
   if (!is.numeric(minor_phylum) || length(minor_phylum) != 1L || is.na(minor_phylum) || minor_phylum < 0 ||
       minor_phylum >= 1) {
     cli::cli_abort(c(`x` = "{.arg minor_phylum} must be a number from 0 to below 1."))
+  }
+  if (!is.numeric(minor_order) || length(minor_order) != 1L || is.na(minor_order) || minor_order < 0 ||
+      minor_order >= 1) {
+    cli::cli_abort(c(`x` = "{.arg minor_order} must be a number from 0 to below 1."))
   }
   ties <- rlang::arg_match(ties)
   vote <- rlang::arg_match(vote)
@@ -239,6 +265,14 @@ blast_lca <- function(x, consensus = 0.9, named_first = TRUE, ties = c("at_best"
       ex <- which(excluded)
       excluded[ex[open_name_votes(tied$Sequence, k, ex, named, taxonomy)]] <- FALSE
     }
+    # open names without genus and without phylum ("Eukaryota sp.", "uncultured
+    # bacterium") do not vote when a voter with phylum is tied with them (D27)
+    if (by_species && !is.null(taxonomy[["phylum"]])) {
+      ph <- !is.na(taxonomy$phylum[k])
+      v <- has_tax & !excluded
+      with_ph <- stats::ave(v & ph, factor(tied$Sequence), FUN = any)
+      excluded <- excluded | (v & !(named | in_genus) & !ph & with_ph)
+    }
   }
   voter <- has_tax & !excluded
   # the taxon of each tied hit (its species, or itself above species) and its variant
@@ -247,6 +281,10 @@ blast_lca <- function(x, consensus = 0.9, named_first = TRUE, ties = c("at_best"
   # taxa of a minor phylum (a few references of other phyla beside many of one) do not vote
   if (by_species && minor_phylum > 0 && !is.null(taxonomy[["phylum"]])) {
     voter[minor_phylum_rows(tied$Sequence, unit, taxonomy$phylum[k], voter, minor_phylum)] <- FALSE
+  }
+  # taxa of another order beside a main order of one genus with many references do not vote
+  if (by_species && minor_order > 0 && !is.null(taxonomy[["order"]]) && !is.null(taxonomy[["genus"]])) {
+    voter[minor_order_rows(tied$Sequence, unit, taxonomy$order[k], taxonomy$genus[k], voter, minor_order)] <- FALSE
   }
   hap <- rep(NA_integer_, nrow(tied))
   if (all(c("btop", "query start", "query end") %in% names(x))) {

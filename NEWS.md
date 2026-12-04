@@ -85,6 +85,29 @@
   it did not change the wrong species (+0.00 points); on a real run with the
   complementary search (EM276), the reads with an ancestor above phylum (or
   none) went from 1.73 to 1.15 million, and no ancestor went higher.
+* Open names without genus and without phylum ("Eukaryota sp.", "fungal
+  sp.", "uncultured bacterium") no longer vote in `blast_lca()` when a voter
+  with phylum is tied with them, named or not ("Pterula sp."): their lineage
+  is short for lack of a classification, not because they are of another
+  phylum, and they took the ancestor to the domain. `Tied taxa` lists them as
+  `"not voting"` (with `named_first = TRUE` and one vote per species). On a
+  real run (EM276), 1,990 of the 2,241 sequences with one phylum and such
+  names among the voters got an ancestor below the domain (290,664 of 305,847
+  reads); none went up or lost its species. The benchmark of primers has
+  almost no such ties.
+* A voting taxon of another order (or without order) tied beside a main
+  order whose voters are all of one genus no longer votes in `blast_lca()`
+  when it has at most one hundredth of the references of the main order (new
+  argument `minor_order`, default `0.01`; `0` gives the previous rule): 1
+  reference of *Atherurus africanus* (a porcupine) tied with more than 1,000
+  of *Bos* took the ancestor to Mammalia. When the voters of the main order
+  are of more than one genus, the tie may be real and nothing changes. The
+  benchmark of primers did not change (with 100 targets it cannot reach one
+  hundredth; with one tenth, the queries taken to an ancestor without their
+  species rose 0.06 point, 0.25 with the species out of the database). On real
+  runs with the complementary search, 37 (EM276) and 60 (EM289) sequences
+  went to a lower ancestor and none to a higher one; in EM289, 44 sequences of
+  *Bos* (385,322 reads) left Mammalia.
 
 ### New features
 
