@@ -34,7 +34,7 @@ testthat::test_that("get_tax reports taxids deleted by the NCBI apart, without l
   testthat::expect_match(w, "1 taxid not found in the taxonomy database: 123", fixed = TRUE)
   testthat::expect_equal(res$found, c(TRUE, FALSE, FALSE))
   testthat::expect_true(all(is.na(unlist(res[2:3, c("sci_name", "genus", "species", "lineage", "merged_into")]))))
-  # same columns as without deleted taxids (contract with mtbrcdR)
+  # same columns as without deleted taxids (contract with metabarcodeR)
   testthat::expect_named(res, names(get_tax("9606", taxonomy_db = db)))
   # only deleted taxids: no "not found" line
   w <- testthat::capture_warnings(get_tax("8888", taxonomy_db = db))

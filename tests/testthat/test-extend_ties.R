@@ -48,7 +48,7 @@ testthat::test_that("extend_ties: settings missing from the metadata take the de
   r <- parallel_blast(seqs, tmp_blast_db_path, num_alignments = 1, search_alignments = 1, total_cores = 1,
                       retry_times = 0, verbose = "silent")
   full <- extend_ties(r, steps = 2, verbose = "silent")
-  # metadata rebuilt from the settings of a run, as mtbrcdR does (no check_n, task or uninformative):
+  # metadata rebuilt from the settings of a run, as metabarcodeR does (no check_n, task or uninformative):
   # check_n = NULL reached check_hits() and failed ("differing number of rows") up to c90948d
   m <- attr(r, "BLASTr_metadata")
   attr(r, "BLASTr_metadata") <- m[c("search_alignments", "db_path", "num_alignments", "perc_id", "perc_qcov_hsp",
