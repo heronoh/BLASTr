@@ -67,7 +67,7 @@ x <- has_taxonomy_db(file.path(tempdir(), "taxonomy.sqlite"))
 x
 #> [1] FALSE
 #> attr(,"path")
-#> [1] "/tmp/RtmprFcF03/taxonomy.sqlite"
+#> [1] "/tmp/RtmpIv4mZo/taxonomy.sqlite"
 attr(x, "path")
-#> [1] "/tmp/RtmprFcF03/taxonomy.sqlite"
+#> [1] "/tmp/RtmpIv4mZo/taxonomy.sqlite"
 ```
