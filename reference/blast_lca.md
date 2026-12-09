@@ -252,7 +252,7 @@ writeLines(c(
   dmp(9598, "Pan troglodytes", "", "scientific name")
 ), file.path(taxdump, "names.dmp"))
 tax_db <- make_taxonomy_db(tempfile(fileext = ".sqlite"), taxdump = taxdump)
-#> ✔ Taxonomy database: /tmp/RtmpQ0vcDD/file1d47713497e8.sqlite (7 taxa).
+#> ✔ Taxonomy database: /tmp/RtmprFcF03/file1d4214feaaf2.sqlite (7 taxa).
 
 # hits of two sequences: the first one tied between Homo and Pan
 wide <- data.frame(

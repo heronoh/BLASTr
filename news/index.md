@@ -76,7 +76,7 @@
   no longer installs Entrez Direct (`efetch`): nothing uses it now.
 - The internal, unexported `search_primers_on_fq()` was removed; the
   check of which primers are found in the reads is now
-  `detect_primers()` in mtbrcdR.
+  `detect_primers()` in metabarcodeR (formerly mtbrcdR).
 - [`blast_lca()`](https://heronoh.github.io/BLASTr/reference/blast_lca.md)
   counts one vote per species (new argument `vote`, default
   `"species"`): the tied hits of a species vote once, whatever the
@@ -186,7 +186,7 @@
   from it than the references of the species are from each other), when
   the query is not identical to it; the flag does not change the
   ancestor. On a benchmark of 47 primer pairs of vertebrates,
-  invertebrates and plants, with the species cut of the mtbrcdR
+  invertebrates and plants, with the species cut of metabarcodeR
   (Similarity score 98), the new rule called a species wrongly less
   often (by 0.3 to 1.5 points) and rightly less often (by 1.2 to 2.1
   points) than the current one; flagged species calls were wrong 3 to 8
