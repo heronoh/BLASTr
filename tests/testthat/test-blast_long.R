@@ -97,3 +97,31 @@ testthat::test_that("blast_summary counts all the subjects of the search, kept i
   re <- as_blast_long(long, uninformative = uninformative_references())
   testthat::expect_null(attr(re, "BLASTr_metadata")$hit_counts)
 })
+
+testthat::test_that("as_blast_long ranks again the hits of two searches put together (given a table, even empty)", {
+  # metabarcodeR joins the hits of the main database and of an extension database (SILVA...) and ranks them again
+  # this way, with blast_rank as the key of each row (1e6 x database + rank)
+  one_search <- function(subject, identity, taxid) {
+    h <- data.frame(
+      query = "s1", blast_rank = seq_along(subject), subject = subject, `subject header` = tolower(subject),
+      staxid = taxid, identity = identity, qcovhsp = 100, bitscore = 500 - seq_along(subject), check.names = FALSE
+    )
+    h$`Similarity score` <- similarity_score(h$identity, h$qcovhsp)
+    blast_long(h, "s1", "ACGT", num_alignments = 10L)
+  }
+  x <- dplyr::bind_rows(
+    one_search(c("M1", "M2", "M3"), c(97, 96, 95), c("1", "2", "3")),
+    one_search(c("X1", "X2"), c(99, 97), c("4", "1"))
+  )
+  x$blast_rank <- c(1, 2, 3, 1e6 + 1, 1e6 + 2)
+  # without a table, a long result comes back as it is
+  testthat::expect_equal(as_blast_long(x)$rank, c(1L, 2L, 3L, 1L, 2L))
+  y <- as_blast_long(x, uninformative = uninformative_references()[0, ])
+  testthat::expect_equal(y$subject, c("X1", "M1", "X2", "M2", "M3"))
+  testthat::expect_equal(y$rank, c(1L, 2L, 2L, 4L, 5L))
+  testthat::expect_equal(y$tie, c(FALSE, TRUE, TRUE, FALSE, FALSE))
+  testthat::expect_equal(y$at_best, c(TRUE, FALSE, FALSE, FALSE, FALSE))
+  testthat::expect_true(all(y$informative))
+  testthat::expect_equal(y$blast_rank, c(1e6 + 1, 1, 1e6 + 2, 2, 3))
+  testthat::expect_equal(blast_summary(y)$`N hits`, 5L)
+})
