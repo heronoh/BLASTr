@@ -67,7 +67,7 @@ writeLines(c(
   dmp(9598, "Pan troglodytes", "", "scientific name")
 ), file.path(taxdump, "names.dmp"))
 tax_db <- make_taxonomy_db(tempfile(fileext = ".sqlite"), taxdump = taxdump)
-#> ✔ Taxonomy database: /tmp/RtmpYeW1Jw/file1c893a99bc90.sqlite (7 taxa).
+#> ✔ Taxonomy database: /tmp/RtmpfS4CIr/file1d4f7c1ef777.sqlite (7 taxa).
 get_tax("9606", taxonomy_db = tax_db)
 #> # A tibble: 1 × 19
 #>   taxid found sci_name     rank   domain kingdom phylum subphylum class subclass

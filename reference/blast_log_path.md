@@ -81,7 +81,7 @@ Other search functions:
 ``` r
 log_dir <- tempfile("blastr_logs_")
 blast_log_path(log_dir)
-#> /tmp/RtmpYeW1Jw/blastr_logs_1c893155686c/BLASTr_logs/blastr_runs.tsv
+#> /tmp/RtmpfS4CIr/blastr_logs_1d4ff6303cc/BLASTr_logs/blastr_runs.tsv
 
 # needs BLAST+ (see install_dependencies())
 if (has_blast()) {
