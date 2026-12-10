@@ -151,6 +151,15 @@ testthat::test_that("UNITE: the newest release of the set, with the singletons w
   testthat::expect_error(unite_doi_in_page(page, "fungi"), "Fungi")
 })
 
+testthat::test_that("UNITE: the source file names the release of the citation", {
+  cit <- "Abarenkov, Kessy (2026): UNITE general FASTA release for eukaryotes 2. UNITE Community. 10.15156/BIO/3671844"
+  testthat::expect_equal(unite_release_label(cit, "eukaryotes"), "UNITE general FASTA release for eukaryotes 2")
+  testthat::expect_equal(
+    unite_release_label(sub("eukaryotes 2", "Fungi", cit), "fungi"), "UNITE general FASTA release for Fungi"
+  )
+  testthat::expect_equal(unite_release_label(NULL, "fungi"), "UNITE general FASTA release for fungi")
+})
+
 testthat::test_that("read_fasta_records joins lines; make_unique_ids dedups", {
   f <- withr::local_tempfile(fileext = ".fasta")
   writeLines(c(">a x y", "acg", "UU-", ">b", "TTT"), f)

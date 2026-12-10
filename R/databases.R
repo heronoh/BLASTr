@@ -230,7 +230,7 @@ make_unite_db <- function(dir, set = c("eukaryotes", "fungi"), doi = NULL, singl
   cls <- vapply(f, function(v) v[length(v)], character(1L))
   db <- write_ref_db(out_dir, name, make_unique_ids(tax$subject), x$seq, tax, extra = data.frame(sh = sh, unite = cls))
   src <- c(
-    paste("UNITE general FASTA release,", set), paste("DOI:", doi),
+    unite_release_label(att$citation, set), paste("DOI:", doi),
     paste("File:", basename(fa)), paste("Citation:", att$citation),
     paste("License:", att$licence$rights, att$licence$rights_uri)
   )
@@ -307,6 +307,14 @@ unite_doi_in_page <- function(page, set, singletons = FALSE) {
   }
   d <- as.Date(sub("^.* Version ([0-9.]+)\\..*$", "\\1", m), "%d.%m.%Y")
   sub("^.*doi\\.org/", "", m[order(d, decreasing = TRUE)][1L])
+}
+
+# Name of the UNITE release, from its citation ("UNITE general FASTA release
+# for eukaryotes 2"), so it is right also for a `doi` given by the user.
+unite_release_label <- function(citation, set) {
+  citation <- paste(null_to(citation, ""), collapse = " ")
+  m <- regmatches(citation, regexpr("UNITE general FASTA release for [^.]+", citation))
+  if (length(m)) m else paste("UNITE general FASTA release for", set)
 }
 
 read_text_url <- function(url) {
