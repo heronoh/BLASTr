@@ -76,6 +76,7 @@ parallel_blast(seqs, db_path = db, total_cores = 8)
 \seealso{
 Other database functions:
 \code{\link[=make_blast_db]{make_blast_db()}},
-\code{\link{reference_dbs}}
+\code{\link{reference_dbs}},
+\code{\link[=reference_taxids]{reference_taxids()}}
 }
 \concept{database functions}

@@ -66,14 +66,18 @@ By default it also downloads `taxdb` and builds the taxonomy database of
 `make_unite_db()` and `make_silva_db()` download UNITE (ITS, all
 eukaryotes or only fungi) and SILVA (SSU Ref NR99, 16S/18S) and format
 them as BLAST databases with NCBI taxids, so `get_tax()`, `blast_lca()`
-and the summaries work as with the NCBI databases. The UNITE or SILVA
-classification goes to the subject header. UNITE has no NCBI taxids:
-each sequence gets the taxid of the deepest name of its classification
-found in the NCBI taxonomy (in the release of 2026-11-20, 98% of the
-sequences named to species got the taxid of the species). SILVA gives
-the NCBI taxid of each record. A table next to each database records the
-taxid of each sequence and how it was found. Both are licensed under CC
-BY 4.0: cite the release (the DOI is kept next to the database).
+and the summaries work as with the NCBI databases. The taxid comes from
+the classification curated by UNITE or SILVA (rules in
+`reference_taxids()`): the species when it has a formal name, else the
+deepest name of the classification found in the NCBI taxonomy. In SILVA
+the organism of the record is not curated (in release 144, about two
+thirds of the bacteria are “uncultured” or environmental), so an
+“uncultured bacterium” whose SILVA path reaches *Pseudomonas* gets the
+taxid of *Pseudomonas*. The subject header is the NCBI name of the
+taxid, and a table next to each database records the taxid of each
+sequence, the rule that gave it and the UNITE or SILVA classification.
+Both are licensed under CC BY 4.0: cite the release (the DOI is kept
+next to the database).
 
 ``` r
 list_ncbi_blast_dbs()

@@ -11,6 +11,7 @@ make_unite_db(
   set = c("eukaryotes", "fungi"),
   doi = NULL,
   singletons = FALSE,
+  untrimmed = FALSE,
   taxonomy_db = NULL
 )
 
@@ -25,8 +26,14 @@ make_silva_db(dir, release = "current", taxonomy_db = NULL)
 \code{"10.15156/BIO/3671843"}); \code{NULL} takes the newest one of \code{set} listed at
 \url{https://unite.ut.ee/repository.php}.}
 
-\item{singletons}{UNITE: use the file that also has the singletons (the
-"_dev" file of the release).}
+\item{singletons}{UNITE: the release that also has the singletons
+("eukaryotes 2" or "Fungi 2" in the UNITE repository), with more
+species. Used when \code{doi} is \code{NULL}.}
+
+\item{untrimmed}{UNITE: the sequences as deposited, with the flanking
+rRNA (the "_dev" file of the release), so amplicons that reach the 18S,
+the 5.8S or the 28S are covered; \code{FALSE} keeps only the ITS, as
+extracted by UNITE.}
 
 \item{taxonomy_db}{Taxonomy database to find the taxids from names (see
 \code{\link[=get_tax]{get_tax()}}); \code{NULL} uses (or builds) the current one.}
@@ -42,25 +49,28 @@ Download the reference databases UNITE (ITS of fungi and other
 eukaryotes) and SILVA (SSU rRNA, 16S/18S) and format them as BLAST
 databases that work like the ones of the NCBI in BLASTr: each sequence has
 an NCBI taxid (so \code{\link[=get_tax]{get_tax()}}, \code{\link[=blast_lca]{blast_lca()}} and the summaries work), its
-accession as the subject id, and the classification of UNITE or SILVA in
-the subject header.
+accession as the subject id, and the NCBI name of its taxid as the
+subject header.
+
+The taxid comes from the classification curated by UNITE or SILVA (rules
+in \code{\link[=reference_taxids]{reference_taxids()}}):
 \itemize{
 \item \code{make_unite_db()}: the UNITE "general FASTA release" (representative and
 reference sequences of the species hypotheses, SH), for all eukaryotes or
-only fungi. UNITE has no NCBI taxids: each sequence gets the taxid of the
-deepest name of its UNITE classification found in the NCBI taxonomy
-(the species, else the genus, the family...). Names in open nomenclature
-(\code{"Fungi_sp"}, \code{"..._gen_Incertae_sedis"}) are skipped, and homonyms are
-resolved by the higher ranks of the classification.
+only fungi. The taxid is that of the species when it has a formal name,
+else that of the deepest level of the UNITE classification found in the
+NCBI taxonomy (the genus, the family...).
 \item \code{make_silva_db()}: SILVA SSU Ref NR99, with RNA converted to DNA. The
-taxid is the NCBI taxid SILVA gives each sequence (from the organism of
-the INSDC record), or, when missing, the one found from the names as for
-UNITE. The SILVA classification, which may differ from the organism of
-the record, is in the header.
+SILVA path is curated down to the genus, but the organism of the record
+is not (often "uncultured bacterium", sometimes the host): the taxid is
+that of the species when the organism is a species of the genus of the
+path (for chloroplasts and mitochondria, the owner of the organelle),
+else that of the deepest name of the path found in the NCBI taxonomy.
 }
 
 The table \verb{<name>_taxids.tsv}, next to the database, records for each
-sequence the taxid, how it was found and the name it was found by.
+sequence the taxid, its NCBI name and rank, the rule that gave it, the
+name it was found by, and the UNITE or SILVA classification.
 
 Both databases are licensed under CC BY 4.0: cite the release (the DOI is
 printed and kept in \verb{<name>_source.txt}).
@@ -77,6 +87,7 @@ parallel_blast(seqs, db_path = its, total_cores = 8)
 \seealso{
 Other database functions:
 \code{\link[=make_blast_db]{make_blast_db()}},
-\code{\link{ncbi_blast_dbs}}
+\code{\link{ncbi_blast_dbs}},
+\code{\link[=reference_taxids]{reference_taxids()}}
 }
 \concept{database functions}

@@ -62,6 +62,7 @@ if (has_blast()) {
 \seealso{
 Other database functions:
 \code{\link{ncbi_blast_dbs}},
-\code{\link{reference_dbs}}
+\code{\link{reference_dbs}},
+\code{\link[=reference_taxids]{reference_taxids()}}
 }
 \concept{database functions}

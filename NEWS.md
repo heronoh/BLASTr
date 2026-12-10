@@ -173,10 +173,22 @@
   `make_unite_db()` (UNITE general FASTA release, all eukaryotes or fungi)
   and `make_silva_db()` (SILVA SSU Ref NR99) download and format them as
   BLAST databases with NCBI taxids, so `get_tax()` and `blast_lca()` work as
-  with the NCBI databases; UNITE names are matched to the NCBI taxonomy (the
-  deepest name found; homonyms resolved by the higher ranks), SILVA gives
-  the NCBI taxid of each record. A table next to the database records the
-  taxid of each sequence and how it was found.
+  with the NCBI databases. The taxid comes from the classification curated
+  by UNITE or SILVA, by the rules of the new `reference_taxids()` (the same
+  as metabarcodeR's extension databases): the species when it has a formal
+  name (in SILVA, when the organism of the record is a species of the genus
+  of the path; for chloroplasts and mitochondria, the owner of the
+  organelle), else the deepest name of the path found in the NCBI taxonomy;
+  homonyms are resolved by the other names of the path. In SILVA the
+  organism of the record is not curated (often "uncultured bacterium",
+  sometimes the host): taking its taxid, as the first version did, left
+  most bacteria without a vote in `blast_lca()`. The subject header is the
+  NCBI name of the taxid; a table next to the database records the taxid of
+  each sequence, the rule that gave it and the UNITE or SILVA
+  classification. `make_unite_db(singletons = TRUE)` takes the release with
+  the singletons ("eukaryotes 2" or "Fungi 2"; it took the "_dev" file, which
+  has the same sequences without the ITS cut), and the new `untrimmed`
+  takes that "_dev" file.
 
 * `parallel_blast()` results have a hit summary after `Sequence`:
   `Check ID` ("best ID" / "check ID", agreement of the taxids of the best

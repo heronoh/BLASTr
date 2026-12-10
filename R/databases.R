@@ -139,24 +139,26 @@ download_blast_db <- function(
 #' eukaryotes) and SILVA (SSU rRNA, 16S/18S) and format them as BLAST
 #' databases that work like the ones of the NCBI in BLASTr: each sequence has
 #' an NCBI taxid (so [get_tax()], [blast_lca()] and the summaries work), its
-#' accession as the subject id, and the classification of UNITE or SILVA in
-#' the subject header.
+#' accession as the subject id, and the NCBI name of its taxid as the
+#' subject header.
 #'
+#' The taxid comes from the classification curated by UNITE or SILVA (rules
+#' in [reference_taxids()]):
 #' * `make_unite_db()`: the UNITE "general FASTA release" (representative and
 #'   reference sequences of the species hypotheses, SH), for all eukaryotes or
-#'   only fungi. UNITE has no NCBI taxids: each sequence gets the taxid of the
-#'   deepest name of its UNITE classification found in the NCBI taxonomy
-#'   (the species, else the genus, the family...). Names in open nomenclature
-#'   (`"Fungi_sp"`, `"..._gen_Incertae_sedis"`) are skipped, and homonyms are
-#'   resolved by the higher ranks of the classification.
+#'   only fungi. The taxid is that of the species when it has a formal name,
+#'   else that of the deepest level of the UNITE classification found in the
+#'   NCBI taxonomy (the genus, the family...).
 #' * `make_silva_db()`: SILVA SSU Ref NR99, with RNA converted to DNA. The
-#'   taxid is the NCBI taxid SILVA gives each sequence (from the organism of
-#'   the INSDC record), or, when missing, the one found from the names as for
-#'   UNITE. The SILVA classification, which may differ from the organism of
-#'   the record, is in the header.
+#'   SILVA path is curated down to the genus, but the organism of the record
+#'   is not (often "uncultured bacterium", sometimes the host): the taxid is
+#'   that of the species when the organism is a species of the genus of the
+#'   path (for chloroplasts and mitochondria, the owner of the organelle),
+#'   else that of the deepest name of the path found in the NCBI taxonomy.
 #'
 #' The table `<name>_taxids.tsv`, next to the database, records for each
-#' sequence the taxid, how it was found and the name it was found by.
+#' sequence the taxid, its NCBI name and rank, the rule that gave it, the
+#' name it was found by, and the UNITE or SILVA classification.
 #'
 #' Both databases are licensed under CC BY 4.0: cite the release (the DOI is
 #' printed and kept in `<name>_source.txt`).
@@ -166,8 +168,13 @@ download_blast_db <- function(
 #' @param doi UNITE: the DOI of a general FASTA release (e.g.
 #'   `"10.15156/BIO/3671843"`); `NULL` takes the newest one of `set` listed at
 #'   <https://unite.ut.ee/repository.php>.
-#' @param singletons UNITE: use the file that also has the singletons (the
-#'   "_dev" file of the release).
+#' @param singletons UNITE: the release that also has the singletons
+#'   ("eukaryotes 2" or "Fungi 2" in the UNITE repository), with more
+#'   species. Used when `doi` is `NULL`.
+#' @param untrimmed UNITE: the sequences as deposited, with the flanking
+#'   rRNA (the "_dev" file of the release), so amplicons that reach the 18S,
+#'   the 5.8S or the 28S are covered; `FALSE` keeps only the ITS, as
+#'   extracted by UNITE.
 #' @param release SILVA: release number (e.g. `"138.2"`), or `"current"`.
 #' @param taxonomy_db Taxonomy database to find the taxids from names (see
 #'   [get_tax()]); `NULL` uses (or builds) the current one.
@@ -189,10 +196,11 @@ NULL
 
 #' @rdname reference_dbs
 #' @export
-make_unite_db <- function(dir, set = c("eukaryotes", "fungi"), doi = NULL, singletons = FALSE, taxonomy_db = NULL) {
+make_unite_db <- function(dir, set = c("eukaryotes", "fungi"), doi = NULL, singletons = FALSE, untrimmed = FALSE,
+                          taxonomy_db = NULL) {
   rlang::check_required(dir)
   set <- rlang::arg_match(set)
-  if (is.null(doi)) doi <- unite_latest_doi(set)
+  if (is.null(doi)) doi <- unite_latest_doi(set, isTRUE(singletons))
   api <- read_json_url(paste0(
     "https://api.plutof.ut.ee/v1/public/dois/?format=vnd.api%2Bjson&identifier=",
     utils::URLencode(doi, reserved = TRUE)
@@ -201,7 +209,7 @@ make_unite_db <- function(dir, set = c("eukaryotes", "fungi"), doi = NULL, singl
   media <- att$media[[1L]]
   version <- regmatches(media$name, regexpr("[0-9]{2}\\.[0-9]{2}\\.[0-9]{4}", media$name))
   date <- if (length(version)) format(as.Date(version, "%d.%m.%Y")) else format(Sys.Date())
-  name <- paste0("unite_", set, "_", date)
+  name <- paste0("unite_", set, if (isTRUE(singletons)) "2", "_", date, if (isTRUE(untrimmed)) "_untrimmed")
   out_dir <- fs::path(dir, name)
   fs::dir_create(out_dir)
 
@@ -212,20 +220,15 @@ make_unite_db <- function(dir, set = c("eukaryotes", "fungi"), doi = NULL, singl
   download_checked(media$url, tgz)
   utils::untar(tgz, exdir = tmp)
   fa <- fs::dir_ls(tmp, recurse = TRUE, glob = "*.fasta")
-  fa <- if (isTRUE(singletons)) fa[grepl("_dev\\.fasta$", fa)] else fa[!grepl("_dev\\.fasta$", fa)]
+  fa <- if (isTRUE(untrimmed)) fa[grepl("_dev\\.fasta$", fa)] else fa[!grepl("_dev\\.fasta$", fa)]
   if (length(fa) != 1L) cli::cli_abort(c(`x` = "Unexpected files in the UNITE release: {.file {basename(fa)}}."))
 
   x <- read_fasta_records(fa)
+  tax <- reference_taxids(x$header, "UNITE", taxonomy_db = resolve_taxonomy_db(taxonomy_db, download = TRUE))
   f <- strsplit(x$header, "|", fixed = TRUE)
-  acc <- vapply(f, `[`, character(1L), 2L)
   sh <- vapply(f, `[`, character(1L), 3L)
-  kind <- vapply(f, `[`, character(1L), 4L)
   cls <- vapply(f, function(v) v[length(v)], character(1L))
-  levels <- unite_levels(cls)
-  tax <- names_to_taxids(levels, taxonomy_db)
-  ids <- make_unique_ids(acc)
-  title <- paste(sh, kind, cls)
-  db <- write_ref_db(out_dir, name, ids, title, x$seq, tax, extra = data.frame(sh = sh, unite = cls))
+  db <- write_ref_db(out_dir, name, make_unique_ids(tax$subject), x$seq, tax, extra = data.frame(sh = sh, unite = cls))
   src <- c(
     paste("UNITE general FASTA release,", set), paste("DOI:", doi),
     paste("File:", basename(fa)), paste("Citation:", att$citation),
@@ -260,21 +263,17 @@ make_silva_db <- function(dir, release = "current", taxonomy_db = NULL) {
     f
   }
   fa <- get(paste0(exports, hit))
-  map <- get(sprintf("%staxonomy/ncbi/taxmap_embl-ebi_ena_ssu_ref_nr99_%s.txt.gz", exports, rel))
+  ranks <- get(sprintf("%staxonomy/tax_slv_ssu_%s.txt.gz", exports, rel))
 
   x <- read_fasta_records(fa)
-  id <- sub("\\s.*$", "", x$header)
+  tax <- reference_taxids(
+    x$header, "SILVA", silva_taxonomy = ranks, taxonomy_db = resolve_taxonomy_db(taxonomy_db, download = TRUE)
+  )
   cls <- sub("^\\S+\\s*", "", x$header)
-  tm <- suppressWarnings(readr::read_tsv(map, col_types = readr::cols(.default = readr::col_character()), progress = FALSE, quote = ""))
-  key <- paste(tm$primaryAccession, tm$start, tm$stop, sep = ".")
-  taxid <- tm$ncbi_taxonid[match(id, key)]
-  taxid[!grepl("^[0-9]+$", taxid)] <- NA_character_ # a few rows of the file are malformed
-  levels <- silva_levels(cls)
-  tax <- data.frame(taxid = taxid, how = ifelse(is.na(taxid), NA_character_, "SILVA (NCBI taxid of the record)"), name = NA_character_)
-  miss <- is.na(tax$taxid) | tax$taxid %in% c("", "0")
-  if (any(miss)) tax[miss, ] <- names_to_taxids(levels[miss], taxonomy_db)
   seq <- chartr("Uu", "Tt", x$seq)
-  db <- write_ref_db(out_dir, name, gsub(".", "_", id, fixed = TRUE), cls, seq, tax, extra = data.frame(silva_id = id, silva = cls))
+  db <- write_ref_db(
+    out_dir, name, gsub(".", "_", tax$subject, fixed = TRUE), seq, tax, extra = data.frame(silva_id = tax$subject, silva = cls)
+  )
   doi <- tryCatch(trimws(read_text_url(paste0(exports, hit, ".doi"))[1L]), error = function(e) NA_character_)
   src <- c(
     paste("SILVA SSU Ref NR99 release", rel), paste("File:", hit), paste("DOI:", doi),
@@ -291,17 +290,23 @@ make_silva_db <- function(dir, release = "current", taxonomy_db = NULL) {
 null_to <- function(x, y) if (is.null(x)) y else x
 
 # DOI of the newest UNITE general FASTA release of a set, from the list at
-# unite.ut.ee (newest first).
-unite_latest_doi <- function(set) {
+# unite.ut.ee ("eukaryotes 2" and "Fungi 2" are the releases with the
+# singletons).
+unite_latest_doi <- function(set, singletons = FALSE) {
   page <- paste(read_text_url("https://unite.ut.ee/repository.php"), collapse = " ")
+  unite_doi_in_page(page, set, singletons)
+}
+
+unite_doi_in_page <- function(page, set, singletons = FALSE) {
   page <- gsub("\\s+", " ", gsub("<[^>]*>", " ", page))
-  lab <- if (set == "fungi") "Fungi" else "eukaryotes"
-  re <- sprintf("UNITE general FASTA release for %s\\. Version [0-9.]+\\. UNITE Community\\. https://doi\\.org/(10\\.15156/BIO/[0-9]+)", lab)
-  m <- regmatches(page, regexpr(re, page))
+  lab <- paste0(if (set == "fungi") "Fungi" else "eukaryotes", if (isTRUE(singletons)) " 2" else "")
+  re <- sprintf("UNITE general FASTA release for %s\\. Version [0-9.]+\\. UNITE Community\\. https://doi\\.org/10\\.15156/BIO/[0-9]+", lab)
+  m <- regmatches(page, gregexpr(re, page))[[1L]]
   if (length(m) == 0L) {
-    cli::cli_abort(c(`x` = "Could not find the UNITE general FASTA release at {.url https://unite.ut.ee/repository.php}.", `i` = "Give the release with {.arg doi}."))
+    cli::cli_abort(c(`x` = "Could not find the UNITE general FASTA release for {lab} at {.url https://unite.ut.ee/repository.php}.", `i` = "Give the release with {.arg doi}."))
   }
-  sub("^.*doi\\.org/", "", m)
+  d <- as.Date(sub("^.* Version ([0-9.]+)\\..*$", "\\1", m), "%d.%m.%Y")
+  sub("^.*doi\\.org/", "", m[order(d, decreasing = TRUE)][1L])
 }
 
 read_text_url <- function(url) {
@@ -354,85 +359,21 @@ make_unique_ids <- function(x) {
   ifelse(d > 1L, paste0(x, "_", d), x)
 }
 
-# Names of a UNITE classification ("k__Fungi;...;s__Entoloma_sp"), top rank
-# first, NA where the name says nothing ("Entoloma sp", "Incertae sedis").
-unite_levels <- function(cls) {
-  lapply(strsplit(cls, ";", fixed = TRUE), function(v) {
-    # "Thelephoraceae_gen_Incertae_sedis": a genus unknown within Thelephoraceae
-    v <- sub("_(kgd|phy|cls|ord|fam|gen)_Incertae_sedis$", "", sub("^[a-z]+__", "", v))
-    v <- gsub("_", " ", v)
-    v[grepl("(?i)\\bsp\\.?$|incertae sedis|^unidentified|^unclassified|^unknown", v, perl = TRUE)] <- NA_character_
-    v
-  })
-}
-
-# Names of a SILVA classification ("Bacteria;...;Pseudomonas;uncultured
-# bacterium"), with the same rules.
-silva_levels <- function(cls) {
-  lapply(strsplit(cls, ";", fixed = TRUE), function(v) {
-    v <- trimws(v)
-    v[grepl("(?i)^uncultured|^unidentified|^unclassified|^unknown|metagenome|incertae sedis|\\bsp\\.?$|^environmental", v, perl = TRUE)] <- NA_character_
-    v
-  })
-}
-
-# NCBI taxid of each classification (a vector of names from the top rank
-# down; NA for levels to skip): the deepest name found in the taxonomy
-# database; homonyms resolved by the other names of the classification.
-names_to_taxids <- function(levels, taxonomy_db = NULL) {
-  out <- data.frame(taxid = rep(NA_character_, length(levels)), how = NA_character_, name = NA_character_)
-  if (length(levels) == 0L) return(out)
-  key <- vapply(levels, paste, character(1L), collapse = ";")
-  u <- !duplicated(key)
-  ul <- levels[u]
-  all_names <- unique(stats::na.omit(unlist(ul)))
-  # make_unite_db() and make_silva_db() download anyway: the taxonomy too
-  db <- resolve_taxonomy_db(taxonomy_db, download = TRUE)
-  con <- DBI::dbConnect(RSQLite::SQLite(), db, flags = RSQLite::SQLITE_RO)
-  on.exit(DBI::dbDisconnect(con), add = TRUE)
-  cand <- do.call(rbind, lapply(split(all_names, ceiling(seq_along(all_names) / 5000L)), function(p) {
-    DBI::dbGetQuery(con, sprintf(
-      "SELECT name, id, scientific, type FROM names WHERE name IN (%s)",
-      paste(DBI::dbQuoteString(con, p), collapse = ",")
-    ))
-  }))
-  cand <- cand[!grepl("common name|acronym", cand$type), , drop = FALSE]
-  cand$id <- as.character(cand$id)
-  lin <- if (nrow(cand) > 0L) suppressWarnings(get_tax(unique(cand$id), taxonomy_db = db)) else NULL
-  lin_names <- if (is.null(lin)) list() else stats::setNames(strsplit(lin$lineage, "; ", fixed = TRUE), lin$taxid)
-  by_name <- split(cand, cand$name)
-  pick <- vapply(ul, function(v) {
-    for (k in rev(seq_along(v))) {
-      n <- v[k]
-      if (is.na(n) || is.null(by_name[[n]])) next
-      c1 <- by_name[[n]]
-      if (nrow(c1) > 1L) {
-        score <- vapply(c1$id, function(i) sum(v[-k] %in% lin_names[[i]]) + 0.5 * c1$scientific[c1$id == i][1L], numeric(1L))
-        c1 <- c1[order(-score), , drop = FALSE]
-      }
-      return(paste(c1$id[1L], n, sep = "\t"))
-    }
-    NA_character_
-  }, character(1L))
-  res <- strsplit(pick, "\t", fixed = TRUE)
-  ut <- vapply(res, `[`, character(1L), 1L)
-  un <- vapply(res, `[`, character(1L), 2L)
-  m <- match(key, key[u])
-  out$taxid <- ut[m]
-  out$name <- un[m]
-  out$how <- ifelse(is.na(out$taxid), NA_character_, "name in the NCBI taxonomy")
-  out
-}
-
-# Write FASTA + taxid map, run makeblastdb, write the taxid table.
-write_ref_db <- function(out_dir, name, ids, title, seq, tax, extra = NULL) {
+# Write FASTA + taxid map, run makeblastdb, write the taxid table. `tax`:
+# reference_taxids(), one row per sequence; the title is the NCBI name.
+write_ref_db <- function(out_dir, name, ids, seq, tax, extra = NULL) {
   fasta <- fs::path(out_dir, paste0(name, ".fasta"))
   map <- fs::path(out_dir, paste0(name, ".txt"))
   ok <- nzchar(seq)
+  title <- ifelse(is.na(tax$ncbi_name), tax$source_name, tax$ncbi_name)
+  title <- gsub("[\t\r\n]", " ", ifelse(is.na(title), "", title))
   writeLines(paste0(">", ids[ok], " ", title[ok], "\n", seq[ok]), fasta)
-  tid <- ifelse(is.na(tax$taxid) | tax$taxid == "", "0", tax$taxid)
+  tid <- ifelse(is.na(tax$ncbi_taxid) | tax$ncbi_taxid == "", "0", tax$ncbi_taxid)
   writeLines(paste(ids[ok], tid[ok]), map)
-  report <- data.frame(id = ids, taxid = tid, how = tax$how, found_by = tax$name)
+  report <- data.frame(
+    id = ids, taxid = tid, ncbi_name = tax$ncbi_name, ncbi_rank = tax$ncbi_rank, rule = tax$rule,
+    found_by = tax$matched_name, source_name = tax$source_name
+  )
   if (!is.null(extra)) report <- cbind(report, extra)
   readr::write_tsv(report, fs::path(out_dir, paste0(name, "_taxids.tsv")), na = "")
   n0 <- sum(tid[ok] == "0")
