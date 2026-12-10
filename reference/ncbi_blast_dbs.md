@@ -78,7 +78,8 @@ invisibly.
 
 Other database functions:
 [`make_blast_db()`](https://heronoh.github.io/BLASTr/reference/make_blast_db.md),
-[`reference_dbs`](https://heronoh.github.io/BLASTr/reference/reference_dbs.md)
+[`reference_dbs`](https://heronoh.github.io/BLASTr/reference/reference_dbs.md),
+[`reference_taxids()`](https://heronoh.github.io/BLASTr/reference/reference_taxids.md)
 
 ## Examples
 

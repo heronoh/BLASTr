@@ -61,6 +61,8 @@
 - [`make_unite_db()`](https://heronoh.github.io/BLASTr/reference/reference_dbs.md)
   [`make_silva_db()`](https://heronoh.github.io/BLASTr/reference/reference_dbs.md)
   : UNITE and SILVA as BLAST databases
+- [`reference_taxids()`](https://heronoh.github.io/BLASTr/reference/reference_taxids.md)
+  : NCBI taxids of the references of SILVA and UNITE
 - [`run_blast()`](https://heronoh.github.io/BLASTr/reference/run_blast.md)
   : Search one sequence with BLAST, raw output
 - [`similarity_score()`](https://heronoh.github.io/BLASTr/reference/similarity_score.md)

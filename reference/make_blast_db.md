@@ -64,7 +64,8 @@ The result of the `makeblastdb` command.
 
 Other database functions:
 [`ncbi_blast_dbs`](https://heronoh.github.io/BLASTr/reference/ncbi_blast_dbs.md),
-[`reference_dbs`](https://heronoh.github.io/BLASTr/reference/reference_dbs.md)
+[`reference_dbs`](https://heronoh.github.io/BLASTr/reference/reference_dbs.md),
+[`reference_taxids()`](https://heronoh.github.io/BLASTr/reference/reference_taxids.md)
 
 ## Examples
 
